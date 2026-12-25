@@ -544,7 +544,7 @@ impl Sink for Feed<'_> {
                 s.record_error = match s.writer.take().map(Writer::finish) {
                     Some(Ok(_)) => format!("{why} The video so far is saved."),
                     // Its file stays, and `motion` completes it.
-                    _ => format!("{why} v380 Viewer recovers the video at its next start, once there is room."),
+                    _ => format!("{why} The app recovers the video at its next start, once there is room."),
                 };
             }
         }

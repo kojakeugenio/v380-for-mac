@@ -1,7 +1,7 @@
 // Live video: the camera's own H.264 or H.265 pictures, played by the browser's video player.
 function videoHelp(type) {
   if (!type.includes("hvc1")) return "This device cannot play the camera's video format.";
-  return "The camera sends H.265 video, which this device cannot play yet. "+(/Windows/.test(navigator.userAgent) ? "Install “HEVC Video Extensions” from the Microsoft Store, then restart v380 Viewer." : /Android/.test(navigator.userAgent) ? "Update Android System WebView in the Play Store. Some phones have no H.265 support." : "Try another browser.");
+  return "The camera sends H.265 video, which this device cannot play yet. "+(/Windows/.test(navigator.userAgent) ? "Install “HEVC Video Extensions” from the Microsoft Store, then restart the viewer." : /Android/.test(navigator.userAgent) ? "Update Android System WebView in the Play Store. Some phones have no H.265 support." : "Try another browser.");
 }
 (() => {
 let attempt = 0;

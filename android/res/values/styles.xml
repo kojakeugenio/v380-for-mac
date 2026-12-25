@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources><style name="App" parent="@android:style/Theme.Material.NoActionBar">
-  <item name="android:windowBackground">#0c1630</item><item name="android:statusBarColor">#0c1630</item>
-  <item name="android:navigationBarColor">#0c1630</item><item name="android:colorAccent">#91beff</item>
+  <item name="android:windowBackground">#0b0b0c</item><item name="android:statusBarColor">#0b0b0c</item>
+  <item name="android:navigationBarColor">#0b0b0c</item><item name="android:colorAccent">#9ebde5</item>
 </style></resources>

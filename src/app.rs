@@ -36,77 +36,77 @@ const PAGES: [(&str, &str, &[u8]); 15] = [
     (
         "/",
         "text/html; charset=utf-8",
-        include_bytes!("../ui/index.html"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/index.html")),
     ),
     (
         "/viewer.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/viewer.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/viewer.js")),
     ),
     (
         "/full.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/full.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/full.js")),
     ),
     (
         "/timeline.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/timeline.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/timeline.js")),
     ),
     (
         "/pages.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/pages.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/pages.js")),
     ),
     (
         "/camera.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/camera.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/camera.js")),
     ),
     (
         "/intercom.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/intercom.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/intercom.js")),
     ),
     (
         "/lens.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/lens.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/lens.js")),
     ),
     (
         "/live.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/live.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/live.js")),
     ),
     (
         "/sdplay.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/sdplay.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/sdplay.js")),
     ),
     (
         "/arrange.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/arrange.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/arrange.js")),
     ),
     (
         "/focus.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/focus.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/focus.js")),
     ),
     (
         "/grid.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/grid.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/grid.js")),
     ),
     (
         "/link.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/link.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/link.js")),
     ),
     (
         "/mic.js",
         "text/javascript; charset=utf-8",
-        include_bytes!("../ui/mic.js"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/mic.js")),
     ),
 ];
 
@@ -918,7 +918,7 @@ impl App {
                 403,
                 "text/plain",
                 &[],
-                b"Open this page from the v380 Viewer app: press Open in Chrome.",
+                b"Open this page using Open in Chrome in the desktop app.",
             );
         }
         if q.path == "/" && q.get("key") == self.key {
@@ -942,7 +942,7 @@ impl App {
                 403,
                 "text/plain",
                 &[],
-                b"Open this page from the v380 Viewer app: press Open in Chrome.",
+                b"Open this page using Open in Chrome in the desktop app.",
             );
         }
         if q.method == "GET" {

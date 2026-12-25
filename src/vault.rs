@@ -57,7 +57,7 @@ use crate::android::vault as system;
 mod system {
     use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM, NONCE_LEN};
     use std::sync::OnceLock;
-    /// Read once: macOS may ask the user first, and a refusal holds until v380 Viewer starts again.
+    /// Read once: macOS may ask the user first, and a refusal holds until V380 for Mac starts again.
     fn key() -> Option<&'static LessSafeKey> {
         static KEY: OnceLock<Option<LessSafeKey>> = OnceLock::new();
         KEY.get_or_init(|| {
@@ -74,7 +74,7 @@ mod system {
     }
     #[cfg(not(test))]
     fn secret() -> Option<Vec<u8>> {
-        keychain("V380Viewer")
+        keychain("V380ForMac")
     }
     /// The key kept under this name, made the first time.
     pub(super) fn keychain(service: &str) -> Option<Vec<u8>> {
@@ -138,7 +138,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     fn keychain() {
         let name = format!(
-            "V380Viewer-test-{}",
+            "V380ForMac-test-{}",
             crate::util::hex(&crate::util::random::<4>())
         );
         let key = super::system::keychain(&name).unwrap();

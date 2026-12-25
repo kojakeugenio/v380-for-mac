@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c1630">
+<meta name="theme-color" content="#0b0b0c">
 <link rel="icon" type="image/svg+xml">
 <script type="text/javascript">
 function setTheme(mode) {
   document.documentElement.dataset.theme = mode;
-  document.querySelector('meta[name="theme-color"]').content = mode === "light" ? "#f2f5fb" : "#0c1630";
+  document.querySelector('meta[name="theme-color"]').content = mode === "light" ? "#f2f5fb" : "#0b0b0c";
 }
 let savedTheme;
 try { savedTheme = localStorage.getItem("cam-theme"); } catch {}
@@ -25,9 +25,9 @@ setTheme(savedTheme === "light" || savedTheme === "dark" ? savedTheme :
 }
 :root, .screen, .full .playerBar, #gridPage.full .gridBar, #lensPick, .tileName, .tileGo, #monitor, #sirenLeft, .rec{
   color-scheme:dark;
-  --bg:#0c1630;--panel:#122854;--raised:#173469;--hover:#1e4483;--line:#274675;--line-strong:#5474a6;
-  --text:#f4f8ff;--muted:#b4c8e9;--active:#91beff;--on-active:#091c45;
-  --live:#65dfa3;--red:#ff898e;--audio:#bad6ff;--shadow:#030a1240;
+  --bg:#0b0b0c;--panel:#161617;--raised:#212123;--hover:#2b2b2e;--line:#303033;--line-strong:#515155;
+  --text:#f5f5f6;--muted:#b0b0b6;--active:#9ebde5;--on-active:#141415;
+  --live:#65dfa3;--red:#ff898e;--audio:#c2d2e7;--shadow:#0003;
   color:var(--text);
 }
 :root[data-theme=light]{
@@ -614,6 +614,11 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
 .pill{border-radius:20px;padding:5px 10px;background:color-mix(in srgb,currentColor 10%,transparent)}
 .panel{box-shadow:0 3px 14px var(--shadow)}
 .msg{background:radial-gradient(ellipse at 50% 38%,var(--tint),var(--raised) 76%)}
+[data-theme=dark] :is(.msg,#playerNote:not([data-tone=busy])){background:radial-gradient(ellipse at 50% 40%,#202022,#101011 78%)}
+[data-theme=dark] .rail a[aria-current]{background:var(--tint);box-shadow:inset 0 0 0 1px #9ebde524}
+[data-theme=dark] .pad .center:not(.held){background:linear-gradient(#303033,#212123);border-color:#454548}
+[data-theme=dark] .pad .center:not(.held):hover:enabled{background:var(--hover)}
+[data-theme=dark] .tilePhoto:hover:enabled{background:var(--hover)}
 .rail{overflow-y:auto;scrollbar-width:thin}
 .rail .logo{flex:none;width:40px;height:40px}
 .rail a[aria-current]:hover{background:var(--tint);color:var(--active)}

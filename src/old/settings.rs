@@ -23,7 +23,7 @@ pub fn change(name: &str, value: &Value) -> Res<[u8; 16]> {
         "night_vision" => (NIGHT_VISION, [AUTO, OFF, ON]),
         _ => {
             return Err(bad(
-                "v380 Viewer cannot change that setting on an older V380 camera.",
+                "This app cannot change that setting on an older V380 camera.",
             ))
         }
     };
@@ -36,7 +36,7 @@ pub fn change(name: &str, value: &Value) -> Res<[u8; 16]> {
 pub fn act(name: &str) -> Res<[u8; 16]> {
     match name {
         "flip" => Ok(live(TURN_PICTURE, UPSIDE_DOWN, false)),
-        _ => Err(bad("v380 Viewer cannot do that with an older V380 camera.")),
+        _ => Err(bad("This app cannot do that with an older V380 camera.")),
     }
 }
 /// A command as it goes next to the video. `keep`: the camera is to remember it.

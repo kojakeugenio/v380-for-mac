@@ -485,7 +485,7 @@ pub fn at_home(host: &str, port: u16, who: &Account) -> Res<Line> {
     }
     if int(&back, 0) != LOGIN_PLAIN + 1 {
         return Err(other(
-            "The camera gave an answer v380 Viewer does not understand.",
+            "The camera gave an answer this app does not understand.",
         ));
     }
     match int(&back, 4) as i32 {
@@ -533,7 +533,7 @@ fn at_home_first(host: &str, port: u16, who: &Account) -> Res<Line> {
     })?;
     if int(&back, 0) != 168 {
         return Err(other(
-            "The camera gave an answer v380 Viewer does not understand.",
+            "The camera gave an answer this app does not understand.",
         ));
     }
     let value = int(&back, 8) as i32;
@@ -838,7 +838,7 @@ impl Line {
             self.ticket,
         );
         other(format!(
-            "{who} let v380 Viewer in, but {} (step {step}, port {}, version {}, type {}).",
+            "{who} accepted the login, but {} (step {step}, port {}, version {}, type {}).",
             if step == 1 {
                 "then could not be reached for the video"
             } else if silent {

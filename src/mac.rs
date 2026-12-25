@@ -59,9 +59,9 @@ fn folder() -> PathBuf {
         return d.into();
     }
     PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
-        .join("Library/Application Support/V380Viewer")
+        .join("Library/Application Support/V380ForMac")
 }
-/// One v380 Viewer per settings folder. Gives the file that says so, to be kept open, or None after asking the other one
+/// One V380 for Mac per settings folder. Gives the file that says so, to be kept open, or None after asking the other one
 /// to show itself, unless this start is a quiet one.
 fn only_one(folder: &Path, quiet: bool) -> std::io::Result<Option<std::fs::File>> {
     let lock = std::fs::File::create(folder.join(".lock"))?;
@@ -95,7 +95,7 @@ fn startup(on: bool) -> Res<()> {
         return Ok(());
     }
     let program = std::env::current_exe()
-        .map_err(|_| other("v380 Viewer could not find its own program file."))?;
+        .map_err(|_| other("V380 for Mac could not find its own program file."))?;
     let passing =
         program.starts_with("/Volumes") || program.to_string_lossy().contains("/AppTranslocation/");
     if on && passing {
@@ -128,13 +128,13 @@ fn stay_awake() {
 /// The menus at the top. Copy and paste work in the page only when an Edit menu has them.
 fn menus() -> Result<Menu, Failed> {
     let about = AboutMetadata {
-        name: Some("v380 Viewer".into()),
+        name: Some("V380 for Mac".into()),
         version: Some(env!("CARGO_PKG_VERSION").into()),
         ..Default::default()
     };
     let line = Usual::separator;
     let own = Submenu::with_items(
-        "v380 Viewer",
+        "V380 for Mac",
         true,
         &[
             &Usual::about(None, Some(about)),
@@ -145,7 +145,7 @@ fn menus() -> Result<Menu, Failed> {
             &line(),
             &MenuItem::with_id(
                 "quit",
-                "Quit v380 Viewer",
+                "Quit V380 for Mac",
                 true,
                 Some("Cmd+Q".parse::<Accelerator>()?),
             ),
@@ -185,14 +185,14 @@ fn tray() -> Result<TrayIcon, Failed> {
         picture.extend([0, 0, 0, (ink * 255.) as u8]);
     }
     let menu = Menu::with_items(&[
-        &MenuItem::with_id("show", "Open v380 Viewer", true, None),
+        &MenuItem::with_id("show", "Open V380 for Mac", true, None),
         &Usual::separator(),
         &MenuItem::with_id("quit", "Quit", true, None),
     ])?;
     Ok(TrayIconBuilder::new()
         .with_icon(Icon::from_rgba(picture, SIZE as u32, SIZE as u32)?)
         .with_icon_as_template(true)
-        .with_tooltip("v380 Viewer")
+        .with_tooltip("V380 for Mac")
         .with_menu(Box::new(menu))
         .build()?)
 }
@@ -346,7 +346,7 @@ fn answer_questions(view: &WebView) {
         let _: () = msg_send![&*view, setUIDelegate: helper];
     }
 }
-/// The page exists only while the window is open, so in the background v380 Viewer uses little memory and no graphics.
+/// The page exists only while the window is open, so in the background V380 for Mac uses little memory and no graphics.
 fn page(window: &Window, address: &str, send: Send) -> wry::Result<WebView> {
     let home = address.split("/?").next().unwrap_or("").to_string();
     let (from, done) = (home.clone(), send.clone());
@@ -359,7 +359,7 @@ fn page(window: &Window, address: &str, send: Send) -> wry::Result<WebView> {
         .with_download_completed_handler(move |_, _, saved| if saved {
             let _ = done.send_event("saved".into());
         } else {
-            tell_later("The file could not be saved.", "Allow v380 Viewer to use the Downloads folder: System Settings, Privacy & Security, Files & Folders. Then try again.")
+            tell_later("The file could not be saved.", "Allow V380 for Mac to use the Downloads folder: System Settings, Privacy & Security, Files & Folders. Then try again.")
         })
         .with_ipc_handler(move |m| { let _ = send.send_event(m.body().clone()); })
         .build(window)?;
@@ -395,7 +395,7 @@ pub fn run() -> Result<(), Failed> {
         ((s.width * 0.9).min(1440.), (s.height * 0.85).min(900.))
     });
     let window = WindowBuilder::new()
-        .with_title("v380 Viewer")
+        .with_title("V380 for Mac")
         .with_theme(Some(Theme::Dark))
         .with_inner_size(LogicalSize::new(w, h))
         .with_min_inner_size(SMALLEST)
@@ -451,7 +451,7 @@ pub fn run() -> Result<(), Failed> {
                 "show" => {
                     if view.is_none() { view = page(&window, &address, send.clone()).ok() }
                     // Without its page the window would stay empty: say so instead.
-                    if view.is_none() { tell_later("v380 Viewer could not open its window.", "Quit v380 Viewer from its icon in the menu bar and open it again.") }
+                    if view.is_none() { tell_later("V380 for Mac could not open its window.", "Quit V380 for Mac from its icon in the menu bar and open it again.") }
                     else {
                         here.set_activation_policy_at_runtime(ActivationPolicy::Regular);
                         window.set_visible(true);
@@ -483,7 +483,7 @@ pub fn run() -> Result<(), Failed> {
                     if let Some(b) = before.take() { restore(&window, b); window.set_visible(false) }
                     here.set_activation_policy_at_runtime(ActivationPolicy::Accessory);
                     if app.window_closed() {
-                        tell_later("v380 Viewer is still running", "Its icon is in the menu bar at the top of the screen. Click it to open v380 Viewer or to quit. You can change this in Settings, App.");
+                        tell_later("V380 for Mac is still running", "Its icon is in the menu bar at the top of the screen. Click it to open V380 for Mac or to quit. You can change this in Settings, App.");
                     }
                 } else { quit = true }
             }

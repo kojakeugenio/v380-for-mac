@@ -34,7 +34,7 @@ function hostPart() {
     const text = make("input",{type:"text",readOnly:true,value:code.code,onclick:e => e.target.select()});
     text.setAttribute("aria-label","Pairing code");
     out.push(make("div",{className:"pairing"},picture,make("div",{className:"steps"},
-      make("p",{textContent:"On your phone, open v380 Viewer, tap Local Network at the top, then PC Pair."}),
+      make("p",{textContent:"On your phone, open the viewer, tap Local Network at the top, then PC Pair."}),
       make("p",{textContent:"Enter this code there, or scan the picture with the phone’s camera."}),
       text,button("Copy code",async () => {
         try { await navigator.clipboard.writeText(code.code); toast("Code copied"); }
@@ -62,7 +62,7 @@ function guestPart(given) {
     toast("Paired with "+status.home); draw(); current = null; reconnect();
     if (wanted==="home") { box.close(); await window.useServer("home"); }
   }),"btn");
-  return [make("p",{textContent:"Open v380 Viewer on your home PC, click Local Network at the top, then the gear next to PC Pair. Press Pair a phone there and enter its code here."}),
+  return [make("p",{textContent:"Open the viewer on your home PC, click Local Network at the top, then the gear next to PC Pair. Press Pair a phone there and enter its code here."}),
     text,make("div",{className:"actions"},go)];
 }
 function draw(given) {

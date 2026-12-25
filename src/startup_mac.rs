@@ -1,18 +1,18 @@
-//! Opening v380 Viewer when the user logs in to the Mac.
+//! Opening V380 for Mac when the user logs in to the Mac.
 use crate::util::*;
 use std::path::{Path, PathBuf};
-pub const NAME: &str = "com.v380viewer.app";
+pub const NAME: &str = "com.v380formac.app";
 
 /// Open the program at `program` quietly when the user logs in, or stop doing so.
 pub fn set(program: Option<&Path>) -> Res<()> {
     let home = std::env::var_os("HOME")
-        .ok_or_else(|| other("v380 Viewer could not find your home folder."))?;
+        .ok_or_else(|| other("V380 for Mac could not find your home folder."))?;
     write(&PathBuf::from(home).join("Library/LaunchAgents"), program)
 }
 fn write(folder: &Path, program: Option<&Path>) -> Res<()> {
     let failed = |e| {
         other(format!(
-            "v380 Viewer could not change what opens at login: {e}"
+            "V380 for Mac could not change what opens at login: {e}"
         ))
     };
     let file = folder.join(format!("{NAME}.plist"));
@@ -53,7 +53,7 @@ mod tests {
     #[test]
     fn on_and_off() {
         use super::*;
-        let folder = std::env::temp_dir().join(format!("v380viewer-{}", hex(&random::<6>())));
+        let folder = std::env::temp_dir().join(format!("v380formac-{}", hex(&random::<6>())));
         write(&folder, None).unwrap();
         write(&folder, Some(Path::new("/Applications/A & <b>.app/x"))).unwrap();
         let file = folder.join(format!("{NAME}.plist"));

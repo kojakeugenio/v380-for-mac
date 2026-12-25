@@ -516,7 +516,7 @@ impl Link {
                 tokio::time::sleep(Duration::from_secs(1)).await;
             } };
             let conn = timeout(Duration::from_secs(25), find).await.ok()
-                .ok_or_else(|| other("Your home PC did not answer. Check that v380 Viewer is open there and both devices are online."))?;
+                .ok_or_else(|| other("Your home PC did not answer. Check that the viewer is open there and both devices are online."))?;
             let ask = async {
                 let (mut to, mut from) = conn.open_bi().await.map_err(|_| other("The home PC went away."))?;
                 send(&mut to, &json!({"pair": base32(secret), "name": tidy(name)})).await?;
@@ -594,7 +594,7 @@ impl Link {
             return Ok(c);
         }
         let c = timeout(Duration::from_secs(20), e.connect(EndpointAddr::new(id), PROTOCOL)).await.ok().and_then(Result::ok)
-            .ok_or_else(|| other("Your home PC cannot be reached. Check that it is on, online and has v380 Viewer open."))?;
+            .ok_or_else(|| other("Your home PC cannot be reached. Check that it is on, online and has the viewer open."))?;
         self.state().conn = Some(c.clone());
         Ok(c)
     }

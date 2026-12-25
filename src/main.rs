@@ -19,7 +19,7 @@ mod mac;
 #[cfg(target_os = "macos")]
 fn main() {
     if let Err(e) = mac::run() {
-        mac::ask("v380 Viewer could not start.", &e.to_string(), &["OK"]);
+        mac::ask("V380 for Mac could not start.", &e.to_string(), &["OK"]);
     }
 }
 #[cfg(not(any(windows, target_os = "macos")))]

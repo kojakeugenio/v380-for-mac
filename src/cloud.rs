@@ -114,7 +114,7 @@ impl Way {
     }
 }
 /// What only later cameras can do from away.
-pub(crate) const TOO_OLD: &str = "This is an older V380 camera. Speak and Alarm are not available for it in v380 Viewer.";
+pub(crate) const TOO_OLD: &str = "This is an older V380 camera. Speak and Alarm are not available for it in this app.";
 
 struct Agreement {
     device: u64,
@@ -178,7 +178,7 @@ pub(crate) fn md5(text: impl AsRef<[u8]>) -> [u8; 16] {
     md5::Md5::digest(text.as_ref()).into()
 }
 pub(crate) fn unclear() -> Fail {
-    other("V380's servers gave an answer v380 Viewer does not understand.")
+    other("V380's servers gave an answer this app does not understand.")
 }
 
 /// One JSON question over HTTP or HTTPS. Never follows a redirect: the login goes to the named server or nowhere.
@@ -543,7 +543,7 @@ impl Cloud {
     }
     pub fn view(&self, device: u64) -> Res<()> {
         if !Self::usable(&self.state()).contains(&device) {
-            return Err(bad("v380 Viewer cannot reach that camera through V380."));
+            return Err(bad("This app cannot reach that camera through V380."));
         }
         self.change(|v, _| v["viewing"] = json!(device))
     }
@@ -901,7 +901,7 @@ impl Cloud {
     }
     pub fn choose(&self, device: Option<u64>) -> Res<()> {
         if device.is_some_and(|id| !Self::usable(&self.state()).contains(&id)) {
-            return Err(bad("v380 Viewer cannot reach that camera through V380."));
+            return Err(bad("This app cannot reach that camera through V380."));
         }
         self.change(|v, camera| {
             if !v["chosen"].is_object() {
