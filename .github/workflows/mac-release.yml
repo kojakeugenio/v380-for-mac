@@ -1,0 +1,71 @@
+name: Release V380 for Mac
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref_type == 'tag'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the tag against Cargo.toml
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].version')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$version" ]] || {
+            echo "::error::Expected tag v$version"
+            exit 1
+          }
+      - name: Prepare Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Run tests
+        run: |
+          cargo test --locked --lib -- --test-threads=1
+          for test in test_*.cjs; do node "$test"; done
+      - name: Package and verify the universal app
+        run: |
+          UNIVERSAL=1 bash build-mac.sh
+          cd target/mac
+          lipo -verify_arch arm64 x86_64 "V380 for Mac.app/Contents/MacOS/V380 for Mac"
+          codesign --verify --strict --all-architectures "V380 for Mac.app"
+          hdiutil verify "V380 for Mac.dmg"
+          mv "V380 for Mac.dmg" V380-for-Mac.dmg
+          shasum -a 256 V380-for-Mac.dmg > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-release
+          path: |
+            target/mac/V380-for-Mac.dmg
+            target/mac/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-release
+      - name: Verify and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum --check SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" V380-for-Mac.dmg SHA256SUMS.txt \
+            --verify-tag --title "V380 for Mac ${GITHUB_REF_NAME#v}" --generate-notes \
+            --notes "Universal DMG for macOS 12 or later on Apple silicon and Intel. Open the disk image and drag V380 for Mac to Applications. This build is ad hoc signed and is not notarized by Apple."

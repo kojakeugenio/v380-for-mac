@@ -13,7 +13,7 @@ case "$(uname -m)" in arm64) TARGETS=aarch64-apple-darwin ;; *) TARGETS=x86_64-a
 [ -z "${UNIVERSAL:-}" ] || TARGETS="x86_64-apple-darwin aarch64-apple-darwin"
 FLAGS=(); PROGRAMS=()
 for t in $TARGETS; do FLAGS+=(--target "$t"); PROGRAMS+=("target/$t/release/V380Viewer"); done
-cargo build --release --bin V380Viewer "${FLAGS[@]}"
+cargo build --locked --release --bin V380Viewer "${FLAGS[@]}"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create -output "$APP/Contents/MacOS/V380 for Mac" "${PROGRAMS[@]}"
 cp assets/icon.icns "$APP/Contents/Resources/icon.icns"

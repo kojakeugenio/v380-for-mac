@@ -14,3 +14,9 @@ Local builds on Windows need Rust (GNU toolchain), the Android tools in `~/andro
 The Mac app is not signed with an Apple developer certificate, so on another Mac the first start is refused: allow it in System Settings, Privacy & Security, Open Anyway. `SIGN="Developer ID Application: ..." bash build-mac.sh` signs it with a certificate.
 
 Keep `android/signing.keystore` and `android/signing.pass` private and backed up. Phones accept an update only when it is signed with the same key.
+
+## Publish a Mac release
+
+Update the package version in `Cargo.toml` and the lockfile, commit the tested version and push the branch. Push a new stable tag matching the version, such as `v1.7.6`. The [Mac release workflow](../.github/workflows/mac-release.yml) tests the tag, builds for both architectures, checks the app signature and disk image, and publishes the DMG and SHA-256 checksum together.
+
+Keep the asset names `V380-for-Mac.dmg` and `SHA256SUMS.txt` unchanged so the README links continue to work. The workflow uses ad hoc signing. It does not use a Developer ID or submit a build to Apple for notarization.

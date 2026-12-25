@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/kojakeugenio/v380-for-mac/releases/latest/download/V380-for-Mac.dmg"><img src="docs/media/download-mac.svg" width="250" alt="Download the universal macOS app"></a><br>
+  <sub>macOS 12 or later · Apple silicon and Intel · <a href="https://github.com/kojakeugenio/v380-for-mac/releases/latest">Release notes</a> · <a href="https://github.com/kojakeugenio/v380-for-mac/releases/latest/download/SHA256SUMS.txt">SHA-256</a></sub>
+</p>
+
+<p align="center">
   <a href="#get-started">Get started</a> ·
   <a href="#camera-compatibility">Camera compatibility</a> ·
   <a href="#remote-viewing">Remote viewing</a> ·
@@ -28,9 +33,17 @@
 
 ## Get started
 
-**macOS 12 or later · Apple silicon or Intel**
+### Install on macOS
 
-### Build the app
+1. [Download the universal disk image](https://github.com/kojakeugenio/v380-for-mac/releases/latest/download/V380-for-Mac.dmg).
+2. Open **V380-for-Mac.dmg** and drag **V380 for Mac** into **Applications**.
+3. Open the app from **Applications** and [connect your first camera](#connect-your-first-camera).
+
+The release is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. To check the download, save [SHA256SUMS.txt](https://github.com/kojakeugenio/v380-for-mac/releases/latest/download/SHA256SUMS.txt) alongside the DMG and run `shasum -a 256 -c SHA256SUMS.txt` in that folder.
+
+<details>
+<summary>Build from source instead</summary>
+
 
 Install [Rust](https://rustup.rs) and the Xcode Command Line Tools (`xcode-select --install`). Run these commands from the project folder.
 
@@ -40,6 +53,8 @@ open target/mac/
 ```
 
 Open the disk image in that folder and drag the app into Applications. The default build targets your Mac’s processor. Local builds use an ad hoc signature unless you supply a Developer ID certificate.
+
+</details>
 
 ### Connect your first camera
 
