@@ -37,7 +37,8 @@ jobs:
         run: |
           UNIVERSAL=1 bash build-mac.sh
           cd target/mac
-          lipo -verify_arch arm64 x86_64 "V380 for Mac.app/Contents/MacOS/V380 for Mac"
+          archs=$(lipo -archs "V380 for Mac.app/Contents/MacOS/V380 for Mac")
+          [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
           codesign --verify --strict --all-architectures "V380 for Mac.app"
           hdiutil verify "V380 for Mac.dmg"
           mv "V380 for Mac.dmg" V380-for-Mac.dmg
