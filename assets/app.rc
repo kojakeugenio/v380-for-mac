@@ -7,8 +7,8 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
-      VALUE "FileDescription", "CamViewer"
-      VALUE "ProductName", "CamViewer"
+      VALUE "FileDescription", "v380 Viewer"
+      VALUE "ProductName", "v380 Viewer"
       VALUE "FileVersion", "1.7.5"
     END
   END

@@ -1,4 +1,4 @@
-package com.camviewer.app;
+package com.v380viewer.app;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -21,7 +21,7 @@ import org.json.JSONObject;
 
 /** The home screen widget: the latest camera picture and shortcuts. Android widgets cannot play video. */
 public class Widget extends AppWidgetProvider {
-    private static final String REFRESH = "com.camviewer.app.REFRESH";
+    private static final String REFRESH = "com.v380viewer.app.REFRESH";
     private static final int GOOD = 0xff5fd08a, BAD = 0xffff7a70;
     private static final AtomicBoolean BUSY = new AtomicBoolean();
 
@@ -43,7 +43,7 @@ public class Widget extends AppWidgetProvider {
             try {
                 show(app, null, true);
                 error = fetch(app);
-            } catch (Throwable e) { android.util.Log.w("CamViewer", "widget", e); }
+            } catch (Throwable e) { android.util.Log.w("V380Viewer", "widget", e); }
             finally {
                 BUSY.set(false);
                 try { show(app, error, false); } finally { wait.finish(); }
@@ -85,7 +85,7 @@ public class Widget extends AppWidgetProvider {
             name = o.optString("name");
             ready = !o.optString("ip").isEmpty() || !o.optString("rtsp_url").isEmpty();
         } catch (Exception e) { /* nothing saved yet */ }
-        v.setTextViewText(R.id.name, name.isEmpty() ? "CamViewer" : name);
+        v.setTextViewText(R.id.name, name.isEmpty() ? "v380 Viewer" : name);
 
         File file = picture(c);
         BitmapFactory.Options small = new BitmapFactory.Options();

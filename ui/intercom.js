@@ -7,8 +7,8 @@ const status = $("#audioStatus"), meter = $("#level"), volume = $("#volume");
 let active, local, gain;
 const SIREN = 30;                // seconds, as in the V380 app
 async function request(action, token, body, signal, mode) {
-  const headers = {"X-CamViewer":"audio"};
-  if (mode) headers["X-CamViewer-Mode"] = mode;
+  const headers = {"X-V380Viewer":"audio"};
+  if (mode) headers["X-V380Viewer-Mode"] = mode;
   if (token) headers["X-Talk-Token"] = token;
   const response = await fetch("/api/audio/"+action, {
     method:"POST", headers, body, signal, keepalive:action==="stop"
@@ -60,7 +60,7 @@ function report(s,e) {
     settings.hidden = false;
     return;
   }
-  endSession(e.name==="NotAllowedError" ? "Microphone blocked. Allow microphone access for CamViewer." :
+  endSession(e.name==="NotAllowedError" ? "Microphone blocked. Allow microphone access for v380 Viewer." :
     e.name==="NotFoundError" ? "No microphone found." : e.message || "Audio connection lost.");
 }
 check.onclick = async () => {
@@ -191,7 +191,7 @@ async function connect(button) {
     status.textContent = "Allow microphone access";
     s.timer = setTimeout(()=>{if (s===active) endSession("Microphone request timed out. Tap Speak again.");},45000);
     const module = await fetch("/mic.js",{signal:s.controller.signal});
-    if (!module.ok) throw Error("Microphone processor unavailable. Restart CamViewer.");
+    if (!module.ok) throw Error("Microphone processor unavailable. Restart v380 Viewer.");
     const moduleURL = URL.createObjectURL(await module.blob());
     try { await s.context.audioWorklet.addModule(moduleURL); }
     finally { URL.revokeObjectURL(moduleURL); }

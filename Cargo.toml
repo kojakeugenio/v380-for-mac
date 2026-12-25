@@ -1,15 +1,15 @@
 [package]
-name = "camviewer"
+name = "v380viewer"
 version = "1.7.5"
 edition = "2021"
 description = "Private viewer for V380 and ONVIF cameras"
 
 [lib]
-name = "camviewer"
+name = "v380viewer"
 crate-type = ["rlib", "cdylib"]
 
 [[bin]]
-name = "CamViewer"
+name = "V380Viewer"
 path = "src/main.rs"
 
 [dependencies]

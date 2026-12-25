@@ -1,4 +1,4 @@
-// The two ways to watch from another network, each with its own popup: PC Pair, through the CamViewer that is
+// The two ways to watch from another network, each with its own popup: PC Pair, through the v380 Viewer that is
 // open on the home PC, and V380 Servers.
 (() => {
 const box = $("#away"), body = $("#awayBody");
@@ -24,7 +24,7 @@ function hostPart() {
     try { status = await api("/api/link/host",{on:power.checked}); if (!status.host) code = null; }
     finally { draw(); }
   });
-  const out = [line("Let paired phones connect","Phones you pair can watch and control your cameras from any network. Keep this PC on, with CamViewer open.",power)];
+  const out = [line("Let paired phones connect","Phones you pair can watch and control your cameras from any network. Keep this PC on, with v380 Viewer open.",power)];
   for (const d of status.devices) out.push(line(d.name,d.connected ? "Connected now" : "Paired",
     button("Remove",e => confirm("Remove "+d.name+"? It can no longer connect until you pair it again.") &&
       run(e.currentTarget,async () => { status = await api("/api/link/remove",{id:d.id}); draw(); }),"danger")));
@@ -34,7 +34,7 @@ function hostPart() {
     const text = make("input",{type:"text",readOnly:true,value:code.code,onclick:e => e.target.select()});
     text.setAttribute("aria-label","Pairing code");
     out.push(make("div",{className:"pairing"},picture,make("div",{className:"steps"},
-      make("p",{textContent:"On your phone, open CamViewer, tap Local Network at the top, then PC Pair."}),
+      make("p",{textContent:"On your phone, open v380 Viewer, tap Local Network at the top, then PC Pair."}),
       make("p",{textContent:"Enter this code there, or scan the picture with the phone’s camera."}),
       text,button("Copy code",async () => {
         try { await navigator.clipboard.writeText(code.code); toast("Code copied"); }
@@ -49,8 +49,8 @@ function hostPart() {
   return out;
 }
 function guestPart(given) {
-  if (status.home) return [line("Paired with "+status.home,"When the camera isn’t on this network, CamViewer connects through that PC.",
-    button("Unpair",e => confirm("Unpair from "+status.home+"? CamViewer will only work on your home network.") &&
+  if (status.home) return [line("Paired with "+status.home,"When the camera isn’t on this network, v380 Viewer connects through that PC.",
+    button("Unpair",e => confirm("Unpair from "+status.home+"? v380 Viewer will only work on your home network.") &&
       run(e.currentTarget,async () => { status = await api("/api/link/leave",{}); draw(); reconnect(); }),"danger"))];
   const text = make("input",{type:"text",autocomplete:"off",autocapitalize:"characters",spellcheck:false,value:given||"",placeholder:"Code from your home PC"});
   text.setAttribute("aria-label","Pairing code");
@@ -62,7 +62,7 @@ function guestPart(given) {
     toast("Paired with "+status.home); draw(); current = null; reconnect();
     if (wanted==="home") { box.close(); await window.useServer("home"); }
   }),"btn");
-  return [make("p",{textContent:"Open CamViewer on your home PC, click Local Network at the top, then the gear next to PC Pair. Press Pair a phone there and enter its code here."}),
+  return [make("p",{textContent:"Open v380 Viewer on your home PC, click Local Network at the top, then the gear next to PC Pair. Press Pair a phone there and enter its code here."}),
     text,make("div",{className:"actions"},go)];
 }
 function draw(given) {
@@ -92,7 +92,7 @@ function signIn() {
   const keep = make("input",{type:"checkbox",checked:true}), go = make("button",{type:"submit",className:"btn",textContent:"Sign in to V380"});
   const form = make("form",{},a,p,make("label",{className:"check"},keep,"Remember email and password on this device"),
     make("div",{className:"actions"},go),
-    note("Your password goes only to V380, over HTTPS. If remembered, it is stored encrypted and tied to "+system+", and CamViewer signs in by itself when V380 ends the session."),
+    note("Your password goes only to V380, over HTTPS. If remembered, it is stored encrypted and tied to "+system+", and v380 Viewer signs in by itself when V380 ends the session."),
     note("V380 has no HTTPS for some later steps. Someone watching the network you are on, such as public Wi-Fi, could copy your sign-in token and use your V380 account. Signing in here may also sign you out of the V380 app."));
   form.onsubmit = e => {
     e.preventDefault();
@@ -146,7 +146,7 @@ function drawV380() {
   last.replaceChildren(
     line("Signed in as "+v380.account,"Signing out removes the camera list from this device.",
       button("Sign out",e => run(e.currentTarget,async () => { await send("sign-out",{})(); toast("Signed out of V380"); current = null; reconnect(); document.dispatchEvent(new Event("v380")); }),"danger")),
-    v380.remembered ? line("Email and password","Saved. CamViewer signs in by itself when V380 ends the session.",forget())
+    v380.remembered ? line("Email and password","Saved. v380 Viewer signs in by itself when V380 ends the session.",forget())
       : line("Email and password","Not saved. V380 will ask again when it ends the session.",add),
     line("Use when nothing else works",v380.active ? "In use now" : "With Local Network selected, V380 steps in if the camera can’t be reached",power),
     line("Same camera on V380","The V380 camera that stands in for the one saved here",pick),

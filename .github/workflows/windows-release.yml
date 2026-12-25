@@ -23,7 +23,7 @@ jobs:
         shell: pwsh
         run: |
           $project = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
-          $version = ($project.packages | Where-Object name -eq camviewer).version
+          $version = ($project.packages | Where-Object name -eq v380viewer).version
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable Cargo version' }
           $existing = git ls-remote --tags origin "refs/tags/v$version"
           if ($LASTEXITCODE -ne 0 -or $existing) { throw 'Cannot confirm a new release tag' }
@@ -31,12 +31,12 @@ jobs:
       - name: Build Windows x64
         shell: pwsh
         run: |
-          $env:CAMVIEWER_CLANG = "$env:ProgramFiles\LLVM\bin\clang.exe"
-          cargo build --locked --release --bin CamViewer --target x86_64-pc-windows-msvc
+          $env:V380VIEWER_CLANG = "$env:ProgramFiles\LLVM\bin\clang.exe"
+          cargo build --locked --release --bin V380Viewer --target x86_64-pc-windows-msvc
       - uses: actions/upload-artifact@v4
         with:
           name: unsigned-windows
-          path: target/x86_64-pc-windows-msvc/release/CamViewer.exe
+          path: target/x86_64-pc-windows-msvc/release/V380Viewer.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -65,7 +65,7 @@ jobs:
           endpoint: ${{ vars.SIGNING_ENDPOINT }}
           signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
           certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
-          files: ${{ github.workspace }}\dist\CamViewer.exe
+          files: ${{ github.workspace }}\dist\V380Viewer.exe
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
@@ -80,4 +80,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
         run: |
-          gh release create $env:TAG dist/CamViewer.exe dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title "CamViewer $env:TAG" --generate-notes
+          gh release create $env:TAG dist/V380Viewer.exe dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title "v380 Viewer $env:TAG" --generate-notes

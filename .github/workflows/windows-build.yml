@@ -12,13 +12,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build CamViewer
+      - name: Build v380 Viewer
         env:
-          CAMVIEWER_CLANG: C:\Program Files\LLVM\bin\clang.exe
-        run: cargo build --locked --release --bin CamViewer --target x86_64-pc-windows-msvc
+          V380VIEWER_CLANG: C:\Program Files\LLVM\bin\clang.exe
+        run: cargo build --locked --release --bin V380Viewer --target x86_64-pc-windows-msvc
       - name: Upload unsigned Windows build
         uses: actions/upload-artifact@v4
         with:
-          name: CamViewer-Windows-unsigned
-          path: target/x86_64-pc-windows-msvc/release/CamViewer.exe
+          name: V380Viewer-Windows-unsigned
+          path: target/x86_64-pc-windows-msvc/release/V380Viewer.exe
           if-no-files-found: error

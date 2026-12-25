@@ -4,14 +4,39 @@
 #[cfg(windows)]
 mod system {
     use windows::Win32::Foundation::{LocalFree, HLOCAL};
-    use windows::Win32::Security::Cryptography::{CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB};
+    use windows::Win32::Security::Cryptography::{
+        CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
+    };
     fn run(data: &[u8], seal: bool) -> Option<Vec<u8>> {
-        let from = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 };
+        let from = CRYPT_INTEGER_BLOB {
+            cbData: data.len() as u32,
+            pbData: data.as_ptr() as *mut u8,
+        };
         let mut to = CRYPT_INTEGER_BLOB::default();
         // The answer is Windows' own memory: copy it, then clear it and give it back.
         unsafe {
-            if seal { CryptProtectData(&from, None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut to) }
-            else { CryptUnprotectData(&from, None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut to) }.ok()?;
+            if seal {
+                CryptProtectData(
+                    &from,
+                    None,
+                    None,
+                    None,
+                    None,
+                    CRYPTPROTECT_UI_FORBIDDEN,
+                    &mut to,
+                )
+            } else {
+                CryptUnprotectData(
+                    &from,
+                    None,
+                    None,
+                    None,
+                    None,
+                    CRYPTPROTECT_UI_FORBIDDEN,
+                    &mut to,
+                )
+            }
+            .ok()?;
             let made = std::slice::from_raw_parts_mut(to.pbData, to.cbData as usize);
             let out = made.to_vec();
             made.fill(0);
@@ -19,8 +44,12 @@ mod system {
             Some(out)
         }
     }
-    pub fn seal(data: &[u8]) -> Option<Vec<u8>> { run(data, true) }
-    pub fn open(data: &[u8]) -> Option<Vec<u8>> { run(data, false) }
+    pub fn seal(data: &[u8]) -> Option<Vec<u8>> {
+        run(data, true)
+    }
+    pub fn open(data: &[u8]) -> Option<Vec<u8>> {
+        run(data, false)
+    }
 }
 #[cfg(target_os = "android")]
 use crate::android::vault as system;
@@ -28,16 +57,25 @@ use crate::android::vault as system;
 mod system {
     use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM, NONCE_LEN};
     use std::sync::OnceLock;
-    /// Read once: macOS may ask the user first, and a refusal holds until CamViewer starts again.
+    /// Read once: macOS may ask the user first, and a refusal holds until v380 Viewer starts again.
     fn key() -> Option<&'static LessSafeKey> {
         static KEY: OnceLock<Option<LessSafeKey>> = OnceLock::new();
-        KEY.get_or_init(|| Some(LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &secret()?).ok()?))).as_ref()
+        KEY.get_or_init(|| {
+            Some(LessSafeKey::new(
+                UnboundKey::new(&AES_256_GCM, &secret()?).ok()?,
+            ))
+        })
+        .as_ref()
     }
     /// Tests leave the user's Keychain alone.
     #[cfg(test)]
-    fn secret() -> Option<Vec<u8>> { Some(crate::util::random::<32>().to_vec()) }
+    fn secret() -> Option<Vec<u8>> {
+        Some(crate::util::random::<32>().to_vec())
+    }
     #[cfg(not(test))]
-    fn secret() -> Option<Vec<u8>> { keychain("CamViewer") }
+    fn secret() -> Option<Vec<u8>> {
+        keychain("V380Viewer")
+    }
     /// The key kept under this name, made the first time.
     pub(super) fn keychain(service: &str) -> Option<Vec<u8>> {
         use security_framework::passwords::{get_generic_password, set_generic_password};
@@ -57,21 +95,38 @@ mod system {
     pub fn seal(data: &[u8]) -> Option<Vec<u8>> {
         let nonce = crate::util::random::<NONCE_LEN>();
         let mut sealed = data.to_vec();
-        key()?.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::empty(), &mut sealed).ok()?;
+        key()?
+            .seal_in_place_append_tag(
+                Nonce::assume_unique_for_key(nonce),
+                Aad::empty(),
+                &mut sealed,
+            )
+            .ok()?;
         Some([&nonce[..], &sealed].concat())
     }
     pub fn open(data: &[u8]) -> Option<Vec<u8>> {
         let (nonce, sealed) = data.split_first_chunk::<NONCE_LEN>()?;
         let mut plain = sealed.to_vec();
-        let size = key()?.open_in_place(Nonce::assume_unique_for_key(*nonce), Aad::empty(), &mut plain).ok()?.len();
+        let size = key()?
+            .open_in_place(
+                Nonce::assume_unique_for_key(*nonce),
+                Aad::empty(),
+                &mut plain,
+            )
+            .ok()?
+            .len();
         plain.truncate(size);
         Some(plain)
     }
 }
 #[cfg(not(any(windows, target_os = "android", target_os = "macos")))]
 mod system {
-    pub fn seal(_: &[u8]) -> Option<Vec<u8>> { None }
-    pub fn open(_: &[u8]) -> Option<Vec<u8>> { None }
+    pub fn seal(_: &[u8]) -> Option<Vec<u8>> {
+        None
+    }
+    pub fn open(_: &[u8]) -> Option<Vec<u8>> {
+        None
+    }
 }
 pub use system::{open, seal};
 
@@ -82,7 +137,10 @@ mod tests {
     #[ignore]
     #[cfg(target_os = "macos")]
     fn keychain() {
-        let name = format!("CamViewer-test-{}", crate::util::hex(&crate::util::random::<4>()));
+        let name = format!(
+            "V380Viewer-test-{}",
+            crate::util::hex(&crate::util::random::<4>())
+        );
         let key = super::system::keychain(&name).unwrap();
         assert_eq!(super::system::keychain(&name).unwrap(), key);
         security_framework::passwords::delete_generic_password(&name, "V380 login key").unwrap();

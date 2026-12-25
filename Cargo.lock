@@ -273,41 +273,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "camviewer"
-version = "1.7.5"
-dependencies = [
- "aes 0.8.4",
- "base64 0.22.1",
- "block2",
- "chrono",
- "dispatch2",
- "getrandom 0.2.17",
- "iroh",
- "jni 0.21.1",
- "libc",
- "md-5",
- "objc2",
- "objc2-foundation",
- "qrcodegen",
- "ring",
- "roxmltree",
- "rustls",
- "security-framework",
- "serde_json",
- "sha1",
- "sha2 0.10.9",
- "symphonia-codec-aac",
- "symphonia-core",
- "tao",
- "tokio",
- "tray-icon",
- "webpki-roots",
- "windows 0.61.3",
- "wry",
- "x25519-dalek",
-]
-
-[[package]]
 name = "cc"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4765,6 +4730,41 @@ name = "utf_types"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
+
+[[package]]
+name = "v380viewer"
+version = "1.7.5"
+dependencies = [
+ "aes 0.8.4",
+ "base64 0.22.1",
+ "block2",
+ "chrono",
+ "dispatch2",
+ "getrandom 0.2.17",
+ "iroh",
+ "jni 0.21.1",
+ "libc",
+ "md-5",
+ "objc2",
+ "objc2-foundation",
+ "qrcodegen",
+ "ring",
+ "roxmltree",
+ "rustls",
+ "security-framework",
+ "serde_json",
+ "sha1",
+ "sha2 0.10.9",
+ "symphonia-codec-aac",
+ "symphonia-core",
+ "tao",
+ "tokio",
+ "tray-icon",
+ "webpki-roots",
+ "windows 0.61.3",
+ "wry",
+ "x25519-dalek",
+]
 
 [[package]]
 name = "valuable"

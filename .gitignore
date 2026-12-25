@@ -33,6 +33,15 @@ snap_*.jpg
 *.mov
 *.avi
 *.mkv
+!docs/media/demo.mp4
 
 # Finder's own files on a Mac
 .DS_Store
+
+# Personal tools that print or save camera passwords in plain text
+examples/creds_dump.rs
+examples/entry.rs
+examples/sd_probe.rs
+
+# Local assistant settings
+.claude/

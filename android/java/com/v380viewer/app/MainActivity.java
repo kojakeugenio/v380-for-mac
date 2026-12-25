@@ -1,4 +1,4 @@
-package com.camviewer.app;
+package com.v380viewer.app;
 
 import android.Manifest;
 import android.app.Activity;
@@ -23,7 +23,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class MainActivity extends Activity {
-    static final String OPEN = "com.camviewer.app.OPEN_";      // the widget's shortcuts
+    static final String OPEN = "com.v380viewer.app.OPEN_";      // the widget's shortcuts
     private static final int MICROPHONE = 1;
     private String wanted, code;
     private boolean loaded, shown;
@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
         Engine.ready(this);
         String address = Engine.start(Engine.folder(this).getPath());
         if (address == null) {
-            Toast.makeText(this, "CamViewer could not start. Restart your phone and try again.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "v380 Viewer could not start. Restart your phone and try again.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         box.setBackgroundColor(0xff0d100f);
         box.setClickable(true);
         android.widget.TextView text = new android.widget.TextView(this);
-        text.setText("CamViewer is locked");
+        text.setText("v380 Viewer is locked");
         text.setTextColor(0xffeef1ef);
         text.setTextSize(20);
         android.widget.Button open = new android.widget.Button(this);
@@ -132,9 +132,9 @@ public class MainActivity extends Activity {
     private void unlock() {
         // The user has removed the phone's screen lock since: there is nothing left to check against.
         if (!getSystemService(android.app.KeyguardManager.class).isDeviceSecure()) { lock(false); return; }
-        check("Unlock CamViewer", () -> lock(false), why -> { });
+        check("Unlock v380 Viewer", () -> lock(false), why -> { });
     }
-    /** Let the phone check the fingerprint, face or screen lock. CamViewer never sees any of them. */
+    /** Let the phone check the fingerprint, face or screen lock. v380 Viewer never sees any of them. */
     private void check(String title, Runnable yes, java.util.function.Consumer<String> no) {
         if (checking) return;
         checking = true;
@@ -173,7 +173,7 @@ public class MainActivity extends Activity {
         if (a != null && a.startsWith(OPEN)) wanted = a.substring(OPEN.length());
         Uri u = i.getData();
         // A scanned pairing code. The page shows it and waits for the user to agree.
-        if (Intent.ACTION_VIEW.equals(a) && u != null && "camviewer".equals(u.getScheme()) && u.getLastPathSegment() != null
+        if (Intent.ACTION_VIEW.equals(a) && u != null && "v380viewer".equals(u.getScheme()) && u.getLastPathSegment() != null
                 && u.getLastPathSegment().matches("[A-Z2-7]{60,80}")) code = u.getLastPathSegment();
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); want(i); }
@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
                 catch (IllegalStateException e) { /* turned off for this app in the phone's settings */ }
                 if (done) return;
                 showPip(false);
-                Toast.makeText(MainActivity.this, "Allow picture-in-picture for CamViewer in your phone's settings.", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, "Allow picture-in-picture for v380 Viewer in your phone's settings.", Toast.LENGTH_LONG).show();
             });
         }
     }

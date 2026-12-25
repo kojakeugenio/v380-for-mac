@@ -1,8 +1,8 @@
-package com.camviewer.app;
+package com.v380viewer.app;
 
 /** The Rust engine: it talks to the camera and serves the page inside this phone. */
 final class Engine {
-    static { System.loadLibrary("camviewer"); }
+    static { System.loadLibrary("v380viewer"); }
     /** Must come before the other calls: gives the engine this app's context and a private folder for the pairing. */
     private static native void prepare(android.content.Context app, String folder);
     private static boolean ready;

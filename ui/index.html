@@ -3,21 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1114">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23f1b355'/%3E%3Ccircle%20cx='16'%20cy='16'%20r='8.5'%20fill='none'%20stroke='%23181307'%20stroke-width='3'/%3E%3Ccircle%20cx='16'%20cy='16'%20r='2.8'%20fill='%23181307'/%3E%3C/svg%3E">
-<title>CamViewer</title>
+<meta name="theme-color" content="#0c1630">
+<link rel="icon" type="image/svg+xml">
+<script type="text/javascript">
+function setTheme(mode) {
+  document.documentElement.dataset.theme = mode;
+  document.querySelector('meta[name="theme-color"]').content = mode === "light" ? "#f2f5fb" : "#0c1630";
+}
+let savedTheme;
+try { savedTheme = localStorage.getItem("cam-theme"); } catch {}
+setTheme(savedTheme === "light" || savedTheme === "dark" ? savedTheme :
+  matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+</script>
+<title>v380 Viewer</title>
 <style>
 :root{
+  --radius:14px;--gap:16px;
+  --display:ui-rounded,"Segoe UI Variable Display",system-ui,sans-serif;
+  --tint:color-mix(in srgb,var(--active) 11%,var(--panel));
+  --edge:color-mix(in srgb,var(--active) 32%,var(--line));
+}
+:root, .screen, .full .playerBar, #gridPage.full .gridBar, #lensPick, .tileName, .tileGo, #monitor, #sirenLeft, .rec{
   color-scheme:dark;
-  --bg:#0d1114;--panel:#151b20;--raised:#20282e;--hover:#29343c;--line:#29333b;--line-strong:#43515b;
-  --text:#f1f5f9;--muted:#acb9c3;
-  --active:#ffba59;--live:#56dbab;--red:#ff807b;
-  --radius:12px;--gap:16px;
-  --display:Bahnschrift,"DIN Alternate","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --bg:#0c1630;--panel:#122854;--raised:#173469;--hover:#1e4483;--line:#274675;--line-strong:#5474a6;
+  --text:#f4f8ff;--muted:#b4c8e9;--active:#91beff;--on-active:#091c45;
+  --live:#65dfa3;--red:#ff898e;--audio:#bad6ff;--shadow:#030a1240;
+  color:var(--text);
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#f2f5fb;--panel:#fff;--raised:#f5f8ff;--hover:#e7effc;--line:#dce4f2;--line-strong:#95a9c8;
+  --text:#122854;--muted:#516687;--active:#274d8f;--on-active:#fff;
+  --live:#087946;--red:#bb3547;--audio:#3a68ae;--shadow:#1228540c;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
 h1,h2,h3,p{margin:0}
 h2,h3{font-size:14px;font-weight:600}
 svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -26,7 +47,7 @@ button,select{display:inline-flex;align-items:center;justify-content:center;gap:
 button:hover:enabled,select:hover{background:var(--hover);border-color:var(--line-strong)}
 button:active:enabled{background:var(--line-strong)}
 :focus-visible{outline:2px solid var(--active);outline-offset:2px}
-:disabled{cursor:not-allowed;color:#7c8682}
+:disabled{cursor:not-allowed;color:color-mix(in srgb,var(--muted) 75%,var(--panel))}
 .spacer{flex:1}
 .note,small{color:var(--muted);font-size:13px}
 .row,.actions,.preset{display:flex;align-items:center;gap:8px}
@@ -41,7 +62,7 @@ button:active:enabled{background:var(--line-strong)}
 .rail a[aria-current]{color:var(--text);background:var(--raised)}
 .rail a[aria-current] svg{color:var(--active)}
 .top{grid-area:top;display:flex;align-items:center;gap:14px;padding:18px var(--gap) 14px 0}
-.top h1{font:600 22px/1.1 var(--display);min-width:0}
+.top h1{font:700 22px/1.1 var(--display);min-width:0}
 #cameraMenu{max-width:calc(100% + 10px);min-height:36px;margin-left:-10px;padding:0 8px 0 10px;border-color:transparent;background:none;font:inherit}
 #cameraMenu span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cameraMenu svg{width:18px;color:var(--muted)}
@@ -62,21 +83,23 @@ button:active:enabled{background:var(--line-strong)}
 #viewer{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .video{position:relative;isolation:isolate;flex:1;min-height:0;background:#060807;overflow:hidden;touch-action:pan-y;user-select:none}
 .video.zoomed{cursor:grab;touch-action:none}.video.dragging.zoomed{cursor:grabbing}
-#img,.msg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#img{-webkit-user-drag:none;pointer-events:none}
-.following #img{transition:transform .4s ease-out}
+#img,#lensView,.msg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#img,#lensView{-webkit-user-drag:none;pointer-events:none}
+.dual #img,.video:not(.dual) #lensView,.video:not(.dual) #lensPick,#viewer:not(.streaming) #lensPick,.pip #lensPick{visibility:hidden}
+#lensPick{position:absolute;right:14px;bottom:14px;background:#0b0e0de0}
+.following :is(#img,#lensView){transition:transform .4s ease-out}
 #zoomReset{position:absolute;right:14px;top:14px;min-height:34px;padding:0 10px;border:0;background:#0b0e0de0;font-size:13px;font-variant-numeric:tabular-nums}
 #zoomReset svg{width:16px;height:16px}
 .msg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;text-align:center;background:#0b0e0d}
-.msg .eye{width:88px;height:88px;margin-bottom:14px;color:var(--line-strong);stroke-width:1.2}
-[data-tone=""] .msg .sweep{transform-origin:24px 24px;animation:sweep 1.6s linear infinite;color:var(--active)}
-[data-tone="bad"] .msg .sweep{display:none}
+.msg .eye{width:88px;height:88px;margin-bottom:14px;color:var(--active);stroke-width:3.5}
+[data-tone=""] .msg .sweep{transform-origin:32px 32px;animation:sweep 1.6s linear infinite;color:var(--active)}
+.msg .sweep{stroke:var(--active);stroke-width:6}
 @keyframes sweep{to{transform:rotate(360deg)}}
 #headline{font:600 21px/1.2 var(--display)}
 #detail{color:var(--muted);max-width:44ch;margin-bottom:16px}
 .again{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.btn:not(.ghost):enabled{background:var(--text);border-color:var(--text);color:#111514}
-.btn:not(.ghost):enabled:hover{background:#fff}
+.btn:not(.ghost):enabled{background:var(--active);border-color:var(--active);color:var(--on-active)}
+.btn:not(.ghost):enabled:hover{background:color-mix(in srgb,var(--active) 88%,var(--text))}
 .rec,#monitor{position:absolute;left:14px;bottom:14px;display:none;align-items:center;gap:7px;padding:5px 10px;border-radius:6px;background:#0b0e0de0;font-size:12px;font-weight:600}
 .rec{color:var(--red)}
 #monitor{display:flex;left:auto;right:14px;color:var(--active)}
@@ -113,7 +136,7 @@ button:active:enabled{background:var(--line-strong)}
 .audioKeys button svg{width:24px;height:24px;color:var(--tone)}
 .audioKeys b{display:block;font-weight:600}
 .audioKeys small{display:block;font-weight:400;font-size:12px;line-height:1.3}
-#listen{--tone:var(--live)}#speak{--tone:var(--active)}#alarm{--tone:var(--red)}#localTest{--tone:var(--muted)}
+#listen{--tone:var(--audio)}#speak{--tone:var(--active)}#alarm{--tone:var(--red)}#localTest{--tone:var(--muted)}
 button[aria-pressed=true],button[aria-pressed=true]:hover:enabled{--on:var(--tone,var(--active));background:color-mix(in srgb,var(--on) 16%,var(--panel));border-color:var(--on)}
 .volume{display:grid;align-content:center;gap:2px;padding-left:10px;font-size:13px;color:var(--muted)}
 input[type=range]{appearance:none;width:100%;min-width:0;height:28px;margin:0;cursor:pointer;background:linear-gradient(90deg,var(--text) var(--progress,50%),var(--line-strong) 0) center/100% 4px no-repeat;border-radius:4px}
@@ -132,11 +155,13 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 .pad button:hover:enabled{background:var(--hover)}
 .pad .center{width:72px;height:72px;transform:translate(-50%,-50%);background:var(--raised);border:1px solid var(--line-strong)}
 .center svg{fill:currentColor;width:18px;height:18px}
-button.held:enabled,.pad button.held:enabled{background:var(--active);border-color:var(--active);color:#181307}
+button.held:enabled,.pad button.held:enabled{background:var(--active);border-color:var(--active);color:var(--on-active)}
 .pad button.held:enabled svg{color:inherit}
 .zoom{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .zoom button{touch-action:none;user-select:none}
 .speed{display:grid;grid-template-columns:auto 1fr 38px;align-items:center;gap:12px;margin-top:12px;font-size:13px;color:var(--muted)}
+.stepSize{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;margin-top:12px;font-size:13px;color:var(--muted)}
+.stepSize .seg{display:grid;grid-template-columns:repeat(4,1fr);min-width:0}.stepSize .seg button{padding-inline:4px;min-width:0}
 #speedVal{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
 .hint{margin-top:6px;font-size:12px}
 .presets{display:grid;gap:6px;margin:10px 0;max-height:150px;overflow:auto}
@@ -144,7 +169,7 @@ button.held:enabled,.pad button.held:enabled{background:var(--active);border-col
 .del{width:40px;padding:0;color:var(--muted);background:none;border-color:transparent;font-size:18px}
 .del:hover:enabled{color:var(--red)}
 input:not([type=range],[type=checkbox]){width:100%;min-width:0;min-height:40px;padding:8px 12px;background:var(--bg);border:1px solid var(--line-strong);border-radius:8px}
-input::placeholder{color:#7f8985}
+input::placeholder{color:var(--muted)}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-bottom:1px solid var(--line)}
 .tabs button{min-height:46px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted)}
 .tabs button:hover:enabled{background:var(--raised)}
@@ -171,10 +196,10 @@ input::placeholder{color:#7f8985}
 .setRow>button{flex:none}.setRow>select{flex:0 1 auto;min-width:0;max-width:55%;text-overflow:ellipsis}
 .seg{display:flex;flex:none;padding:3px;border-radius:9px;background:var(--bg);border:1px solid var(--line)}
 .seg button{min-height:32px;padding:0 11px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:13px}
-.seg button[aria-pressed=true],.seg button[aria-pressed=true]:hover:enabled{background:var(--text);color:#111514}
+.seg button[aria-pressed=true],.seg button[aria-pressed=true]:hover:enabled{background:var(--active);color:var(--on-active)}
 input.switch[type]{appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:13px;background:var(--line-strong);cursor:pointer;transition:background .15s}
-.switch:before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--text);transition:transform .15s}
-input.switch[type]:checked{background:var(--active)}input.switch[type]:checked:before{transform:translateX(18px);background:#181307}
+.switch:before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:white;transition:transform .15s}
+input.switch[type]:checked{background:var(--active)}input.switch[type]:checked:before{transform:translateX(18px);background:var(--on-active)}
 [aria-busy]{opacity:.55}
 .danger:enabled{color:var(--red)}
 select{appearance:auto}
@@ -222,8 +247,8 @@ select{appearance:auto}
 #tools [aria-pressed=true] svg{color:var(--active)}
 
 /* ---- dialogs ---- */
-dialog{width:min(500px,94vw);max-height:92dvh;padding:22px;overflow:auto;color:inherit;background:var(--panel);border:1px solid var(--line-strong);border-radius:16px;box-shadow:0 24px 70px #000a}
-dialog::backdrop{background:#060807bf}
+dialog{width:min(500px,94vw);max-height:92dvh;padding:22px;overflow:auto;color:inherit;background:var(--panel);border:1px solid var(--line-strong);border-radius:16px;box-shadow:0 24px 70px #07162340}
+dialog::backdrop{background:#07162380}
 dialog h3{font:600 20px/1.2 var(--display)}
 dialog form,dialog label,.found,.two,#featureBody,.options{display:grid;gap:14px;min-width:0}
 dialog label{gap:6px;font-size:13px;font-weight:600}
@@ -253,8 +278,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--active)}
 #preview{width:100%;height:170px;object-fit:contain;background:#060807;border-radius:8px}
 .event{display:flex;align-items:center;gap:14px}
 .event img{width:34%;border-radius:6px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:92vw;padding:11px 16px;border-radius:8px;background:var(--text);color:#111514;font-weight:600;visibility:hidden;overflow-wrap:anywhere;z-index:5}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:92vw;padding:11px 16px;border-radius:8px;background:var(--active);color:var(--on-active);font-weight:600;visibility:hidden;overflow-wrap:anywhere;z-index:30}
 .toast.show{visibility:visible}
+body:has(#playerBox.full) .toast{bottom:112px}
 
 #sirenLeft{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:8px;background:#0b0e0de0;font-variant-numeric:tabular-nums}
 #sirenLeft svg{color:var(--red)}
@@ -275,33 +301,208 @@ a.quiet:hover{background:var(--hover)}
 body:not([data-page=live]) :is(.stage,.side){display:none}
 .page{grid-row:2;grid-column:2/-1;min-width:0;min-height:0;display:grid;gap:var(--gap);padding:0 var(--gap) var(--gap) 0}
 .page h2{font:600 20px/1.2 var(--display)}
-#playbackPage{grid-template-columns:minmax(0,1fr) 336px}
-#gridPage{grid-template-rows:auto auto 1fr;align-content:start;overflow-y:auto}#gridPage .row{margin:0}#gridPage .note{margin:0}
-#gridTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
-#gridTiles[data-count="1"]{grid-template-columns:minmax(0,1100px)}#gridTiles[data-count="5"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-.gridTile{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;overflow:hidden;border-radius:12px;background:#060807;text-align:left}
-.gridTile video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;visibility:hidden}.gridTile.on video{visibility:visible}
-.tileText{position:absolute;inset:auto 0 0;display:flex;align-items:baseline;gap:10px;padding:28px 14px 12px;background:linear-gradient(#0000,#000c);color:#fff}
-.tileText b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;max-width:60%}.tileText small{color:#d5dad7;font-weight:400;white-space:normal;overflow-wrap:anywhere}
+.plain:enabled{background:none;border-color:transparent;color:var(--muted)}.plain:hover:enabled{background:var(--raised);color:var(--text)}
+.nothing{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center}
+.nothing>svg{width:52px;height:52px;margin-bottom:10px;padding:14px;border-radius:50%;background:var(--raised);color:var(--muted)}
+.nothing.busy>svg{animation:sweep 1.6s linear infinite}
+.nothing strong{font:600 18px/1.25 var(--display)}.nothing p{max-width:42ch;color:var(--muted)}.nothing .btn{margin-top:14px}
+
+/* ---- camera grid ---- */
+#gridPage{grid-template-rows:auto auto;align-content:start;gap:10px;padding-bottom:10px;overflow-y:auto}
+.gridBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.gridBar h2{margin-right:4px}
+.icons button{width:36px;padding:0}.icons svg{width:18px;height:18px}
+/* grid.js gives every tile its place; `gap` is what it leaves between them on a page that scrolls. */
+#gridTiles{position:relative;gap:10px}
+#gridTiles[data-fill] .gridTile{border-radius:8px}
+#gridNote:empty{display:none}
+#gridEmpty{min-height:min(440px,60dvh);border:1px dashed var(--line-strong);border-radius:var(--radius)}
+.gridTile{position:absolute;z-index:0;container-type:size;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:10px;background:#060807}
+.gridTile video,.lens{object-fit:cover;visibility:hidden}.gridTile video{position:absolute;inset:0;width:100%;height:100%}
+.gridTile.tall video{object-fit:contain}
+.gridTile.on:not(.dual) video,.gridTile.on .lens{visibility:visible}
+.gridTile.dual{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.lens{position:relative;width:100%;height:100%;min-width:0;min-height:0}
+.tileOpen{position:absolute;inset:0;width:100%;min-height:0;padding:0;border:0;border-radius:inherit;background:none;transition:box-shadow .15s}
+.tileOpen:hover:enabled,.tileOpen:active:enabled{background:none;box-shadow:inset 0 0 0 2px var(--active)}
+.tileOpen:focus-visible{outline-offset:-3px}
+/* No picture: say so in the middle, on a surface that does not look like a dark room. */
+.tileState{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 16px 34px;text-align:center;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);border-radius:inherit}
+[data-state=live]>.tileState{display:none}
+.tileState small{max-width:34ch;line-height:1.35}
+.tileSign{position:relative;display:grid;place-items:center;width:48px;height:48px;margin-bottom:8px;border-radius:50%;background:var(--raised);color:var(--muted)}
+[data-state=wait] .tileSign:after{content:"";position:absolute;inset:-4px;border:2px solid var(--line);border-top-color:var(--active);border-radius:50%;animation:sweep 1.1s linear infinite}
+[data-state=bad] .tileSign{color:var(--red);background:color-mix(in srgb,var(--red) 13%,var(--panel))}
+[data-state=bad] .tileSign:after{content:"";position:absolute;width:30px;height:2px;border-radius:1px;background:currentColor;box-shadow:0 2px 0 var(--panel);rotate:-45deg}
+.tileName,.tileGo{position:absolute;bottom:8px;display:flex;align-items:center;gap:7px;max-width:calc(100% - 16px);height:26px;padding:0 9px;border-radius:7px;background:#0b0e0dd0;color:#fff;font-size:13px;pointer-events:none}
+.tileName{left:8px}.tileName b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.tileName small{font-size:11px;color:#c3ccd2}
+.tileName i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--active)}
+[data-state=live] .tileName i{background:var(--live)}[data-state=bad] .tileName i{background:var(--red)}
+.tileGo{right:8px;min-height:0;border:0;font-weight:600;color:var(--active);opacity:0;transition:opacity .15s}.tileGo small{color:#c3ccd2;font-weight:400}
+@container (max-width:420px){.tileGo small{display:none}}
+.tileHide{position:absolute;right:8px;top:8px;width:32px;min-height:32px;padding:0;border:0;background:#0b0e0dd0;color:#fff;opacity:0;transition:opacity .15s}
+.tileHide:hover:enabled{background:var(--hover)}.tileHide svg{width:17px;height:17px}
+.gridTile:hover :is(.tileHide,.tileGo),.tileHide:focus-visible,.tileOpen:focus-visible~.tileGo{opacity:1}
+.tileState>*{flex:none}
+@container (max-width:250px) or (max-height:150px){
+  .tileGo,[data-state=bad]>.tileState .tileSign{display:none}
+  .tileState{padding:4px 8px 30px}.tileState b{font-size:13px}.tileState small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  .tileSign{width:26px;height:26px;margin-bottom:6px}.tileSign svg{width:14px;height:14px}
+}
+@media(hover:none){.tileHide{opacity:.6;background:#0b0e0d99}}
+/* Held: one tile over the others, on the spot that was held. */
+.pressing{scale:.985;transition:scale .4s}
+.gliding .gridTile{transition:left .28s cubic-bezier(.2,.8,.2,1),top .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),height .28s cubic-bezier(.2,.8,.2,1),opacity .28s,z-index .28s step-end}
+.gridTile.big,.gliding .gridTile.big{z-index:6;box-shadow:0 18px 60px #000c;transition-timing-function:cubic-bezier(.2,.8,.2,1),cubic-bezier(.2,.8,.2,1),cubic-bezier(.2,.8,.2,1),cubic-bezier(.2,.8,.2,1),ease,step-start}
+.big :is(video,.lens){object-fit:cover!important;object-position:var(--x) var(--y);transform-origin:var(--x) var(--y);scale:var(--zoom,1);transition:scale .28s}
+.big.dual{grid-template-columns:1fr}.big .lens.other{display:none}
+.enlarged .gridTile{touch-action:none}.enlarged .gridTile:not(.big){opacity:.22}.enlarged .tileHide,.big .tileGo small,.gridTile:not(.big) .tileBack{display:none}
+.tileBack{position:absolute;left:10px;top:10px;width:40px;padding:0;border:0;background:#0b0e0dd0;color:#fff}
+.big .tileOpen,.big .tileOpen:hover:enabled{cursor:zoom-out;box-shadow:none}
+.big .tileGo{right:10px;bottom:10px;height:36px;padding:0 14px;opacity:1;pointer-events:auto}.big .tileGo:hover:enabled{background:var(--hover)}
+/* Arranging: the tiles can be picked up, and each has its grip and its size. */
+.tileGrip,.tileSizes,.unseen{position:absolute}.tileGrip,.tileSizes,.arranging :is(.tileGo,.tileState>*){display:none}
+.unseen{left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.arranging .gridTile{cursor:grab;transition:left .2s,top .2s,width .2s,height .2s,translate .2s,z-index .2s step-end}
+.arranging .tileOpen{cursor:inherit;background:#0b0e0d59;box-shadow:inset 0 0 0 1px #ffffff2e}
+.arranging .tileOpen:is(:hover,:active):enabled{background:#0b0e0d40;box-shadow:inset 0 0 0 2px #ffffff80}
+.arranging .tileGrip{display:grid;place-items:center;left:8px;top:8px;width:32px;height:32px;border-radius:8px;background:#0b0e0dd0;color:#fff;touch-action:none}
+.tileGrip:after{content:"";position:absolute;inset:-6px -8px -16px -8px}.tileGrip svg{width:18px;height:18px;stroke-width:2.6}
+.arranging .tileHide{opacity:1}
+.arranging:not(.oneColumn) .tileSizes{display:flex;left:50%;top:50%;translate:-50% -50%;border-color:#ffffff2e;background:#0b0e0de0;cursor:default}
+.tileSizes button{width:36px;padding:0;color:#fff}
+.dragging,.dragging .gridTile{cursor:grabbing}.dragging .tileSizes{visibility:hidden}
+.arranging .gridTile.held{z-index:4;opacity:.92;box-shadow:0 14px 40px #000c;transition:none}
+.held .tileOpen:enabled{box-shadow:inset 0 0 0 2px var(--active)!important}
+.tileSlot{position:absolute;border:2px dashed var(--active);border-radius:10px;background:color-mix(in srgb,var(--active) 10%,transparent)}
+#gridHint{color:var(--muted);font-size:13px}.arranging #gridAdd{display:none}
+#gridArrange[aria-pressed=true],#gridArrange[aria-pressed=true]:hover:enabled{background:var(--active);border-color:var(--active);color:var(--on-active)}
+@media(hover:none){.arranging .tileGrip{width:44px;height:44px}.arranging .tileHide{width:44px;min-height:44px}}
+@container (max-width:200px) or (max-height:130px){
+  .arranging .tileGrip,.arranging .tileHide{width:28px;height:28px;min-height:28px;top:4px}.arranging .tileGrip{left:4px}.arranging .tileHide{right:4px}
+  .arranging:not(.oneColumn) .tileSizes{top:4px;translate:-50% 0;padding:0}.arranging .tileSizes button{width:28px;min-height:28px}
+}
+#gridHiddenWrap{position:relative}
+#gridHiddenMenu{position:absolute;right:0;top:calc(100% + 6px);min-width:240px;max-height:320px;overflow:auto;padding:6px;border:1px solid var(--line-strong);border-radius:12px;background:var(--panel);box-shadow:0 12px 32px #0009;z-index:30}
+.hiddenRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 4px 10px;border-radius:8px}
+.hiddenRow:hover{background:var(--raised)}
+.hiddenRow b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hiddenRow button{flex:none;min-height:32px;padding:0 12px;font-size:13px}
+.hiddenAll{width:100%;margin-top:6px}
+#gridPage.full{display:block;position:fixed;inset:0;z-index:20;padding:0;background:#000;overflow:hidden auto}
+#gridPage.full .gridBar{position:fixed;z-index:3;top:12px;right:12px;padding:6px;border-radius:14px;background:#0b0e0de6;transition:opacity .25s}
+#gridPage.full :is(#gridTitle,#gridAdd,.gridBar .spacer){display:none}
+#gridPage.full.resting:not(.arranging){cursor:none}#gridPage.full.resting:not(.arranging) .gridBar:not(:has(:focus-visible)){opacity:0;pointer-events:none}
+#gridPage.full.resting:not(.arranging) .tileHide:not(:focus-visible){opacity:0}.woken input{pointer-events:none}
+#gridPage.full #gridEmpty{min-height:100%;border:0}
+/* While arranging, the bar stands above the tiles: it would cover the grip of one. */
+#gridPage.full.arranging{padding-top:72px}
+
+/* ---- playback ---- */
+#playbackPage{grid-template-columns:minmax(0,1fr) 352px;grid-template-rows:minmax(0,1fr) auto;gap:12px var(--gap)}
 .playerPanel{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.screen{position:relative;flex:1;min-height:0;display:grid;place-items:center;background:#060807}
+.screen{position:relative;flex:1;min-height:0;background:#060807;overflow:hidden}
 .screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-[data-state=empty] #player,[data-state=open] .screen .note,[data-state=empty] .playerBar{display:none}
-.playerBar{display:grid;gap:8px;padding:12px 16px}
-#seek{width:100%}
-#elapsed{font-variant-numeric:tabular-nums;color:var(--muted)}
-.library{display:flex;flex-direction:column;min-height:0}
-.libraryHead{display:grid;gap:12px;padding:16px;border-bottom:1px solid var(--line)}
-.libraryHead .seg button{flex:1}
-#clipDay,#cloudPick select{flex:1;min-width:0}.libraryHead,#cloudPick{grid-template-columns:minmax(0,1fr)}#cloudPick{display:grid;gap:8px}#cloudPick[hidden]{display:none}#cloudPick .row{margin:0}
-#clipList{flex:1;overflow-y:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
-.day+.day{margin-top:22px}
-.day h3{margin-bottom:8px;color:var(--muted)}
-.clipRows{display:grid;gap:4px}
-.clipRow{width:100%;justify-content:flex-start;gap:12px;min-height:0;padding:6px;border-color:transparent;background:none;text-align:left}
-.clipRow .clip{width:104px;border-radius:6px}.clipRow .clip img{border-radius:6px}
-.clipRow b{display:block;font-variant-numeric:tabular-nums}.clipRow small{font-weight:400}
-.clipRow[aria-current]{background:var(--raised);border-color:var(--active)}
+[data-state=empty] :is(#player,#bigPlay),[data-state=empty] .playerBar{display:none}
+#bigPlay{position:absolute;left:50%;top:50%;width:76px;height:76px;padding:0;border:0;border-radius:50%;background:#0b0e0dcc;color:#fff;translate:-50% -50%;opacity:0;pointer-events:none;transition:opacity .15s,background .15s}
+#bigPlay svg{width:34px;height:34px;margin-left:3px}#bigPlay:hover:enabled{background:#0b0e0d}
+.paused:not(.noted) #bigPlay{opacity:1;pointer-events:auto}
+#playerNote{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#19232b,#090e12 78%)}
+#playerBox:not(.noted) #playerNote{display:none}
+#playerNote[data-tone=busy]{background:#060807b0}
+#playerNote[data-tone=bad]>svg{color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)}
+#playerNote[data-tone=busy]>svg{visibility:hidden}
+#playerNote[data-tone=busy]:before,.buffering:not(.noted) .screen:after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border:3px solid #ffffff30;border-top-color:var(--active);border-radius:50%;animation:sweep .9s linear infinite}
+#playerNote[data-tone=busy]:before{position:static;margin:0 0 -62px}
+.buffering:not(.noted) .screen:after{animation:sweep .9s linear infinite,appear .01s .35s backwards}
+@keyframes appear{from{visibility:hidden}}
+.playerBar{display:grid;gap:6px;padding:8px 16px 12px;border-top:1px solid var(--line)}
+.seekRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#elapsed{color:var(--text)}
+#seek{background-image:linear-gradient(90deg,var(--active) var(--progress,0%),var(--line-strong) 0)}#seek:disabled{cursor:default}
+#seek::-webkit-slider-thumb{background:var(--active);box-shadow:0 0 0 1px var(--active)}#seek:disabled::-webkit-slider-thumb{visibility:hidden}
+.playerKeys{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
+.nowPlaying{min-width:0}.nowPlaying :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nowPlaying b{font:600 16px/1.3 var(--display);font-variant-numeric:tabular-nums}
+.transport,.playerTools{display:flex;align-items:center;gap:6px}
+.playerTools{justify-content:flex-end}
+.playerBar{container-type:inline-size}#keepClip:not([hidden])+a:not(.getting) span{display:none}
+/* On its way: the button fills up, and stops it. */
+#downloadClip.getting{color:var(--active);border-color:color-mix(in srgb,var(--active) 45%,var(--line));background:linear-gradient(90deg,color-mix(in srgb,var(--active) 24%,var(--raised)) var(--share,0%),var(--raised) 0);font-variant-numeric:tabular-nums}
+#downloadClip.getting span{display:inline;min-width:4ch;text-align:right}
+@container (max-width:780px){.playerTools :is(button,a) span{display:none}}
+.transport button{width:42px;min-height:42px;padding:0;border-color:transparent;border-radius:50%;background:none}
+.transport button:hover:enabled{background:var(--raised)}.transport svg{width:22px;height:22px}
+.transport #pause{width:52px;min-height:52px;background:var(--active);color:var(--on-active)}.transport #pause:hover:enabled{background:color-mix(in srgb,var(--active) 88%,var(--text))}
+.transport #pause svg{width:26px;height:26px}
+.playerTools :is(button,a,select){min-height:38px;gap:8px;padding:0 11px;border-color:transparent;background:none;white-space:nowrap}
+.playerTools :is(button,a):hover,.playerTools select:hover{background:var(--raised)}
+#mute[aria-pressed=true],#mute[aria-pressed=true]:hover:enabled{background:none;border-color:transparent}#mute[aria-pressed=false]{color:var(--muted)}
+#playerBox.full{position:fixed;inset:0;z-index:20;border:0;border-radius:0;background:#000}
+.full .playerBar{position:absolute;inset:auto 0 0;padding:56px 28px 20px;border:0;background:linear-gradient(#0000,#000d 55%);transition:opacity .25s}
+.full.resting:not(.paused){cursor:none}.full.resting:not(.paused) .playerBar:not(:has(:focus-visible)){opacity:0;pointer-events:none}
+
+/* the day, with every recording at its own time */
+.timelinePanel{position:relative;padding:10px 16px 14px}
+.lineBar{display:flex;align-items:center;gap:2px;margin:0 0 6px -8px}
+.lineBar .plain{width:32px;min-height:32px;padding:0}.lineBar .plain:disabled{border-color:transparent;background:none;opacity:.45}
+#lineDay{min-width:0;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lineCount{margin-left:8px;white-space:nowrap}
+#lineZoom button{min-height:26px;padding:0 10px;font-size:12px}
+.lineScroll{overflow:auto hidden;scrollbar-width:none}.lineScroll::-webkit-scrollbar{display:none}
+.lineInner{position:relative;padding-top:20px}
+.lineLabels{position:absolute;inset:0;z-index:1;pointer-events:none}
+.lineLabel{position:absolute;top:0;bottom:0;translate:-50%;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.lineLabel:after{content:"";position:absolute;left:50%;top:20px;bottom:0;width:1px;background:var(--line)}
+.lineLabel:first-child{translate:none}.lineLabel:first-child:after{display:none}
+.lineLane{position:relative;height:40px;border-radius:8px;background:var(--bg);overflow:hidden;cursor:pointer}
+.lineLater{position:absolute;inset:0;background:repeating-linear-gradient(135deg,#0000 0 6px,var(--line) 6px 7px)}
+.lineMark{position:absolute;top:9px;bottom:9px;min-width:3px;border-radius:2px;background:var(--active);opacity:.75}
+.lineMark.motion,.kind.motion,.lineTip.motion .tipText:before{background:var(--live)}
+.lineMark.chosen{z-index:1;top:4px;bottom:4px;min-width:5px;opacity:1;box-shadow:0 0 0 2px var(--bg)}
+.lineHead{position:absolute;z-index:2;top:15px;bottom:0;width:2px;margin-left:-1px;background:var(--text);pointer-events:none}
+.lineHead:before{content:"";position:absolute;left:-4px;top:0;width:10px;height:7px;border-radius:2px 2px 5px 5px;background:var(--text)}
+.lineTip{position:absolute;z-index:6;bottom:62px;width:148px;padding:4px 4px 6px;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel);box-shadow:0 12px 32px #0009;pointer-events:none}
+.tipPicture{display:grid;aspect-ratio:16/9;margin-bottom:5px;border-radius:6px;background:var(--bg);overflow:hidden}.tipPicture:empty{display:none}
+.tipPicture img{width:100%;height:100%;object-fit:cover}
+.tipText{display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.kind,.tipText:before{content:"";flex:none;display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--active)}
+
+/* the list next to it */
+.library{grid-area:1/2/-1/3;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.libraryHead{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 16px 12px;border-bottom:1px solid var(--line)}
+.libraryTitle{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.libraryHead .seg button{flex:1;padding:0 6px}
+.picks{display:grid;gap:8px}.pickRow{display:flex;gap:6px}
+.pickRow select{flex:1 1 0;min-width:0;min-height:36px;padding:0 10px;font-size:13px;text-overflow:ellipsis}
+.pickRow>button:not(.chip){flex:none;width:40px;min-height:36px;padding:0}.pickRow button svg{width:18px;height:18px}
+.pickRow:not(:has(>:not([hidden]))){display:none}
+.chip{min-height:30px;padding:0 12px;border-radius:15px;background:none;color:var(--muted);font-size:13px}
+.chip[aria-pressed=true],.chip[aria-pressed=true]:hover:enabled{color:var(--text);background:var(--raised);border-color:var(--line-strong)}
+#clipDays{display:flex;gap:6px;min-width:0}
+#dayStrip{--l:0px;--r:0px;display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#0000,#000 var(--l),#000 calc(100% - var(--r)),#0000);mask-image:linear-gradient(90deg,#0000,#000 var(--l),#000 calc(100% - var(--r)),#0000)}
+#dayStrip.moreLeft{--l:34px}#dayStrip.moreRight{--r:34px}#dayStrip::-webkit-scrollbar{display:none}
+.dayChip{flex:none;flex-direction:column;gap:0;min-width:58px;min-height:46px;padding:0 8px;background:none;font-size:13px;line-height:1.3}
+.dayChip small{font-size:11px;font-weight:400}
+.dayChip[aria-pressed=true],.dayChip[aria-pressed=true]:hover:enabled{background:var(--active);border-color:var(--active);color:var(--on-active)}.dayChip[aria-pressed=true] small{color:inherit}
+#clipList{flex:1;padding:0 10px 14px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+#clipList>.nothing{min-height:100%}
+.day h3{margin-bottom:8px;color:var(--muted)}.day+.day{margin-top:22px}
+#clipList .day{margin:0}
+#clipList h3{position:sticky;z-index:1;top:0;display:flex;justify-content:space-between;margin:0;padding:12px 6px 8px;background:var(--panel);color:var(--text);font-size:13px}
+#clipList h3 small{font-weight:400}
+.clipRows{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.clipRow{width:100%;justify-content:flex-start;gap:12px;min-height:0;padding:6px;border-color:transparent;border-radius:10px;background:none;text-align:left;content-visibility:auto;contain-intrinsic-size:auto 76px}
+.clipRow .clip{width:112px;border-radius:7px}
+.clipRow .clip svg{position:absolute;inset:0;margin:auto;color:var(--line-strong)}
+.clipRow.slim{min-height:44px;gap:10px;padding:0 12px;contain-intrinsic-size:auto 44px;position:relative;overflow:hidden}
+.clipRow.slim b{min-width:92px;font-variant-numeric:tabular-nums}.clipRow.slim small{flex:1;font-weight:400}.clipRow.slim .kind{margin-right:7px;vertical-align:1px}
+.clipRow.slim em{font-style:normal;font-size:13px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.clipRow .clip em{position:absolute;right:4px;bottom:4px;padding:0 5px;border-radius:4px;background:#0b0e0dd8;font-size:11px;font-weight:600;font-style:normal;line-height:17px;font-variant-numeric:tabular-nums}
+.clipText{min-width:0;flex:1}.clipText :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clipText b{font-size:15px;font-variant-numeric:tabular-nums}.clipText small{font-weight:400;line-height:1.4}.clipText .kind{margin-right:6px;vertical-align:1px}
+.clipRow:hover:enabled{background:var(--raised);border-color:transparent}
+.clipRow[aria-current],.clipRow[aria-current]:hover:enabled{background:var(--tint);border-color:var(--edge)}
+.clipRow[aria-current] .clip:after,.clipRow.slim[aria-current]:after{content:"";position:absolute;inset:auto auto 0 0;width:var(--at,0%);height:3px;background:var(--active)}
 
 .eventsPanel{padding:20px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .eventsHead{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:20px}
@@ -326,10 +527,13 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
   .rail{position:sticky;top:0;height:100dvh}
   .stage{padding-right:var(--gap)}
   .page{min-height:calc(100dvh - 80px)}
-  #playbackPage{grid-template-columns:none;grid-template-rows:auto 1fr}
-  .screen{flex:none;aspect-ratio:16/9}
+  #playbackPage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr}
+  .library{grid-area:auto;overflow:visible}
+  .screen{flex:none;aspect-ratio:16/9}.full .screen{flex:1;aspect-ratio:auto}
   #clipList{overflow:visible}
-  .clipRows{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  #clipList h3{position:static}
+  .clipRows{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .picks{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
   .video{flex:none;aspect-ratio:16/9}
   .side{display:grid;grid-template-columns:1fr 1fr;align-self:start;overflow:visible}
   #ptzCard{border-right:1px solid var(--line);border-bottom:0}
@@ -349,7 +553,6 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
   .top .spacer{flex:0 1 0}#serverMenu{min-width:0;flex:0 1 auto;padding:0 8px}#serverMenu span{overflow:hidden;text-overflow:ellipsis}#serverMenu svg{flex:none}#serverMenu svg:first-child{display:none}
   .top h1{flex:1 1 0;min-width:72px}.top .pill,#armed{flex:none}
   .stage{display:contents}
-  #gridTiles,#gridTiles[data-count]{grid-template-columns:minmax(0,1fr)}
   #viewer{position:sticky;top:0;z-index:3;border-radius:0;border-inline:0}
   #ptzCard{scroll-margin-top:calc(56.25vw + 70px)}
   .toolbar{justify-content:space-between}
@@ -368,9 +571,20 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
   .msg .eye{display:none}
   .side{display:block}
   .page{display:block;padding:0 var(--gap);min-height:0}
-  #playerBox{position:sticky;top:0;z-index:3;margin:0 calc(-1*var(--gap)) var(--gap);border-radius:0;border-inline:0}
+  #gridPage{padding-bottom:var(--gap)}.gridBar{margin-bottom:10px}#gridPage.full .gridBar{margin:0}
+  #lineCount{display:none}
+  #playerBox:not(.full){position:sticky;top:0;z-index:3;margin:0 calc(-1*var(--gap)) var(--gap);border-radius:0;border-inline:0}
   #playerBox[data-state=empty]{display:none}
-  .playerBar{padding:8px 12px}#playerTitle{display:none}
+  .timelinePanel{margin-bottom:var(--gap);padding:8px 12px 12px}
+  .playerBar{padding:4px 12px 8px;gap:2px}
+  .playerKeys{grid-template-columns:auto minmax(0,1fr);gap:4px}
+  .nowPlaying{display:none}.full .nowPlaying{display:block;grid-column:1/-1}
+  .playerTools{gap:0}.playerTools :is(button,a,select){min-height:44px;min-width:42px;padding:0 9px}
+  .playerTools :is(button,a) span{display:none}
+  .playerTools #downloadClip.getting{flex:none;gap:4px;padding:0 9px 0 6px}#downloadClip.getting span{min-width:3ch}
+  .transport{gap:2px}.transport #pause{width:46px;min-height:46px}
+  #lineZoom button{min-height:32px}.lineBar .plain{width:40px;min-height:40px}
+  .chip{min-height:38px;border-radius:19px;padding:0 14px}.pickRow select{min-height:44px}.pickRow>button:not(.chip){width:46px;min-height:44px}
   .eventsPanel{padding:16px}.eventsHead{display:block}#eventsSwitch{margin-top:8px}
   .clipGrid{grid-template-columns:1fr 1fr}
   #ptzCard{border-right:0;border-bottom:1px solid var(--line)}
@@ -392,30 +606,47 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
   .toast{bottom:92px;width:max-content}
 }
 #serverName i{font-style:normal}
-@media(max-width:480px){.playerBar .row{flex-wrap:wrap}#keepClip,#downloadClip{flex:1}#clock,#serverName i{display:none}.top h1{font-size:18px}#cameraMenu{padding-right:0;gap:4px}}
+@media(max-width:480px){#clock,#serverName i{display:none}.top h1{font-size:18px}#cameraMenu{padding-right:0;gap:4px}}
 @media(max-width:400px){#ptzLink{font-size:0;gap:0}}
 @media(max-width:360px){.toolbar{padding:6px 2px;gap:0}.toolbar button{padding:0 7px;gap:5px}.audioKeys button{padding:0 9px;gap:9px}}
 /* Live workspace */
-.rail a[aria-current]{color:var(--active);background:#ffba5915;box-shadow:inset 0 0 0 1px #ffba5926}
+.rail a[aria-current]{color:var(--active);background:var(--tint);box-shadow:inset 0 0 0 1px var(--edge)}
 .pill{border-radius:20px;padding:5px 10px;background:color-mix(in srgb,currentColor 10%,transparent)}
-.panel{box-shadow:0 4px 16px #0002}
-.msg{background:radial-gradient(ellipse at 50% 38%,#19232b,#090e12 78%)}
+.panel{box-shadow:0 3px 14px var(--shadow)}
+.msg{background:radial-gradient(ellipse at 50% 38%,var(--tint),var(--raised) 76%)}
+.rail{overflow-y:auto;scrollbar-width:thin}
+.rail .logo{flex:none;width:40px;height:40px}
+.rail a[aria-current]:hover{background:var(--tint);color:var(--active)}
+[data-theme=light] .toLight,[data-theme=dark] .toDark{display:none}
+.tabs [aria-selected=true],.pad .center:enabled,.zoom button:enabled svg{color:var(--active)}
+#hubNav [aria-current]{background:var(--tint);color:var(--active)}
+#pipBack,#zoomReset,.tile.used span,.tileDel,.clipRow .clip em,.clip span{color:white}
+.tileDel:hover:enabled{background:var(--red);color:var(--on-active)}
+#tools button svg,.zoom button svg{background:var(--tint);border-radius:7px;padding:4px;width:26px;height:26px}
+#tools button:enabled svg{color:var(--active)}
+.speed input[type=range]{background:linear-gradient(90deg,var(--active) var(--progress,50%),var(--line-strong) 0) center/100% 4px no-repeat}
+.speed input::-webkit-slider-thumb{background:var(--active);box-shadow:0 0 0 1px var(--active)}
+#recentList .clip span{color:var(--text)}
+@media(max-width:400px){
+  .rail{padding-inline:4px}
+  .rail :is(a,button){font-size:11px;min-width:0}
+}
 .toolbar{padding:6px;flex-wrap:wrap}
 .toolbar button{padding:0 10px}
-#stats{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;background:linear-gradient(110deg,#164038,#102422);border:1px solid #56dbab55;color:var(--live);white-space:nowrap}
+#stats{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;background:color-mix(in srgb,var(--live) 9%,var(--panel));border:1px solid color-mix(in srgb,var(--live) 25%,var(--panel));color:var(--live);white-space:nowrap}
 #stats svg{width:40px;height:18px;stroke-width:2.4}
-#fpsValue{font:700 17px/1 var(--display);font-variant-numeric:tabular-nums;color:#e4fff4}
+#fpsValue{font:700 17px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--live)}
 #stats small{font-size:10px;font-weight:700;letter-spacing:1px;color:inherit}
-#fpsRoute:not(:empty){border-left:1px solid #56dbab42;padding-left:8px;font-size:11px;color:#bddbd2}
+#fpsRoute:not(:empty){border-left:1px solid #56dbab42;padding-left:8px;font-size:11px;color:var(--muted)}
 .tilePhoto{position:absolute;left:6px;top:6px;width:30px;min-height:30px;border:none;padding:0;background:#091017cc;color:#fff}
 .tilePhoto svg{width:17px;height:17px}
-.tilePhoto:hover:enabled{background:#173d34;color:var(--live)}
+.tilePhoto:hover:enabled{background:#173469;color:var(--live)}
 .tileBox.capturing .tilePhoto{color:var(--active);animation:pulse 1s infinite}
 .tileBox.capturing .tile{border-color:var(--active)}
 .tileBox.capturing .tile span{font-size:0}
 .tileBox.capturing .tile span:after{content:"Capturing…";font-size:12px}
 @media(max-width:720px){
-  #stats{position:absolute;top:10px;left:10px;pointer-events:none;height:26px;padding:0 7px;gap:4px;background:#071712dc}
+  #stats{position:absolute;top:10px;left:10px;pointer-events:none;height:26px;padding:0 7px;gap:4px;background:var(--panel)}
   #stats svg{width:30px;height:15px}
   #fpsValue{font-size:14px}
   #fpsRoute,#viewer:has(#sirenLeft:not([hidden])) #stats{display:none}
@@ -427,10 +658,10 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
 #volumeValue{color:var(--text);font-variant-numeric:tabular-nums;font-weight:600}
 #volume{grid-column:1/-1;background:linear-gradient(90deg,var(--active) var(--progress,65%),var(--line-strong) 0) center/100% 4px no-repeat}
 #volume::-webkit-slider-thumb{background:var(--active);box-shadow:0 0 0 1px var(--active)}
-.audioKeys button{border-radius:12px;background:linear-gradient(105deg,color-mix(in srgb,var(--tone) 8%,var(--panel)),var(--raised));border-color:color-mix(in srgb,var(--tone) 14%,var(--line))}
+.audioKeys button{border-radius:12px;background:var(--panel);border-color:var(--line)}
 .audioKeys button:hover:enabled{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,var(--panel))}
 .audioKeys button[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 17%,var(--panel));border-color:var(--tone)}
-.audioKeys button[aria-pressed=true] svg{background:var(--tone);color:#101619}
+.audioKeys button[aria-pressed=true] svg{background:var(--tone);color:var(--on-active)}
 .recentsHead a.quiet{min-height:30px;padding:0;border:0;background:none;color:var(--active);gap:2px}
 .recentsHead a svg{width:15px;height:15px}
 #recentList{scroll-snap-type:x proximity;gap:10px}
@@ -445,20 +676,15 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
 .audioKeys button{min-height:58px;gap:12px;padding:0 12px}
 .audioKeys button svg{width:38px;height:38px;padding:8px;border-radius:12px;background:color-mix(in srgb,var(--tone) 13%,transparent)}
 #alarm{grid-column:3;grid-row:1}
-#alarm:hover:enabled,#alarm[aria-pressed=true]{background:#ff807b20;border-color:var(--red)}
+#alarm:hover:enabled,#alarm[aria-pressed=true]{background:color-mix(in srgb,var(--red) 10%,var(--panel));border-color:var(--red)}
 #audioTools{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 #audioTools small{display:block;font-weight:400}
 #audioMore svg{width:15px;height:15px}
 #audioMore[aria-expanded=true] svg{transform:rotate(180deg)}
 #viewPane .hint{display:block;line-height:1.5}
-.pad{background:radial-gradient(circle,#11171c 38%,#202a31 39%,#151b20 72%);box-shadow:inset 0 0 12px #0004}
-.pad .center{box-shadow:0 4px 12px #0004}
-#gridPage .row{flex-wrap:wrap}
-#gridLayout{font-size:13px;padding:0 8px}
-#gridTiles[data-layout]{grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:10px}
-.gridTile.on .tileText small{color:var(--live);font-weight:600}
-.gridTile:hover:enabled{border-color:var(--active)}
-.clipRow:hover:enabled,.clip:hover:enabled{border-color:var(--active)}
+.pad{background:radial-gradient(circle,var(--bg) 38%,var(--line) 39%,var(--raised) 41%,var(--panel) 72%);box-shadow:inset 0 0 12px var(--shadow)}
+.pad .center{box-shadow:0 4px 12px var(--shadow)}
+.clip:hover:enabled{border-color:var(--active)}
 @media(min-width:1081px){
   body[data-page=live].focusView .app{grid-template:"rail top" auto "rail stage" minmax(0,1fr) / 84px minmax(0,1fr)}
   body.focusView .side,body.focusView .recents{display:none}
@@ -477,7 +703,7 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
   #focusView{display:none}
   #controls:not(.expanded){display:none}
   #controls{grid-row:3}
-  #ptzLink[aria-expanded=true]{color:var(--active);background:#ffba5915}
+  #ptzLink[aria-expanded=true]{color:var(--active);background:var(--tint)}
   .audioKeys .volume{grid-column:4;grid-row:1}
 }
 @media(max-width:720px){
@@ -508,16 +734,20 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
   .audioKeys button svg{width:34px;height:34px;padding:6px}
   #recentList .clip{flex:0 0 198px}
   .recentsHead{margin-bottom:6px}
-  .seg button,#gridLayout,#gridAdd{min-height:44px}
-  #gridTiles[data-layout]{gap:6px}
-  #gridTiles[data-layout="2"] .tileText{display:grid;gap:0;padding:16px 8px 5px;font-size:12px}
-  #gridTiles[data-layout="2"] .tileText b{max-width:100%}
-  #gridTiles[data-layout="2"] .tileText small{font-size:11px}
-  #gridPage .row{gap:6px}
-  #gridTitle{flex-basis:100%}
-  #gridPage .row .spacer{display:none}
-  #gridLayout,#gridAdd{flex:1}
+  #clipSource button{min-height:40px}
+  #gridTiles{gap:6px}
+  #gridTiles[data-layout="2"] .gridTile{border-radius:8px}
+  #gridTiles[data-layout="2"] .tileName{left:5px;bottom:5px;height:22px;max-width:calc(100% - 10px);padding:0 7px;font-size:12px}
+  .gridBar .spacer{flex:1}
+  :is(#gridFull,#gridAdd,#gridHidden,#gridArrange,#gridReset){min-height:44px}
+  #gridHint{order:1;flex-basis:100%}.full #gridHint{display:none}
+  #gridTitle{display:none}
+  :is(#gridFull,#gridAdd,#gridArrange:not([aria-pressed=true])){width:40px;padding:0}:is(#gridFull,#gridAdd,#gridArrange:not([aria-pressed=true])) span{display:none}
+  /* Done and Start over need the room while arranging. */
+  .arranging #gridCount,.arranging:not(.full) #gridFull,.arranging.full #gridLayout{display:none}
+  .gridBar{gap:5px}.icons button{width:36px}
 }
+@media(max-width:374px){#gridCount{display:none}}
 @media(max-height:480px) and (orientation:landscape){
   /* Reserve space for controls only in the full app. PiP uses the entire window. */
   body:not(.pip) #viewer,#playerBox{position:relative}
@@ -561,15 +791,55 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
 <symbol id="i-pip" viewBox="0 0 24 24"><path d="M21 11V5H3v14h7M13 14h8v5h-8z"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-pan" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-start" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.500v13l10.500-6.500Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8.500 7v10M15.500 7v10"/></symbol>
+<symbol id="i-older" viewBox="0 0 24 24"><path fill="currentColor" d="M18 6.500v11L9.500 12Z"/><path stroke-width="2" d="M6 6.500v11"/></symbol>
+<symbol id="i-newer" viewBox="0 0 24 24"><path fill="currentColor" d="M6 6.500v11l8.500-5.500Z"/><path stroke-width="2" d="M18 6.500v11"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 6v12l-4.500-3.500H4ZM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 6v12l-4.500-3.500H4ZM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4 20h16"/></symbol>
+<symbol id="i-again" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M19.500 10A8 8 0 0 0 6 7L4.500 8.500M4.500 14A8 8 0 0 0 18 17l1.500-1.500"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.500 20h19ZM12 10v4.500M12 17.300v.1"/></symbol>
+<symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.010M15 6h.010M9 12h.010M15 12h.010M9 18h.010M15 18h.010"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500 9.500 17 19 7.500"/></symbol>
+<symbol id="i-hide" viewBox="0 0 24 24"><path d="M10 5.200A9.500 9.500 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-2.500 3.400M6.500 6.600A16 16 0 0 0 2 12s3.500 7 10 7a9.500 9.500 0 0 0 4.500-1.200M10 10a3 3 0 0 0 4 4M3 3l18 18"/></symbol>
+<symbol id="i-fill" viewBox="0 0 24 24"><path d="M5.500 4h13q1.500 0 1.500 1.500v13q0 1.500-1.500 1.500h-13Q4 20 4 18.500v-13Q4 4 5.500 4ZM4 13h16M14 4v9M10 13v7"/></symbol>
+<symbol id="i-col1" viewBox="0 0 24 24"><path d="M5.500 4h13q1.500 0 1.500 1.500v13q0 1.500-1.500 1.500h-13Q4 20 4 18.500v-13Q4 4 5.500 4ZM4 12h16"/></symbol>
+<symbol id="i-col2" viewBox="0 0 24 24"><path d="M5.500 4h13q1.500 0 1.500 1.500v13q0 1.500-1.500 1.500h-13Q4 20 4 18.500v-13Q4 4 5.500 4ZM4 12h16M12 4v16"/></symbol>
+<symbol id="i-col3" viewBox="0 0 24 24"><path d="M5.500 4h13q1.500 0 1.500 1.500v13q0 1.500-1.500 1.500h-13Q4 20 4 18.500v-13Q4 4 5.500 4ZM4 12h16M9.300 4v16M14.700 4v16"/></symbol>
+<symbol id="i-col4" viewBox="0 0 24 24"><path d="M4.500 4h15Q21 4 21 5.500v13q0 1.500-1.500 1.500h-15Q3 20 3 18.500v-13Q3 4 4.500 4ZM3 12h18M7.500 4v16M12 4v16M16.500 4v16"/></symbol>
 </defs></svg>
 <div class="app">
 <nav class="rail" aria-label="Main">
-<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f1b355"/><circle cx="16" cy="16" r="8.500" fill="none" stroke="#181307" stroke-width="3"/><circle cx="16" cy="16" r="2.800" fill="#181307"/></svg>
+<svg class="logo" role="img" aria-label="v380 Viewer" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="glass" x2=".75" y2="1">
+      <stop stop-color="#3a68ae"/>
+      <stop offset="1" stop-color="#091c45"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#glass)"/>
+  <path d="M0 40 37 0H16A16 16 0 0 0 0 16Z" fill="#5184cb"/>
+  <path d="M64 24 27 64h21a16 16 0 0 0 16-16Z" fill="#274d8f"/>
+  <path d="M64 24 27 64l37-20Z" fill="#315ca1"/>
+  <path d="M51 33a19 19 0 1 1-16-19.76" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="9" fill="#94c5ff"/>
+  <circle cx="35" cy="29" r="3" fill="white"/>
+  <circle cx="47" cy="17" r="5.5" fill="#94c5ff"/>
+</svg>
 <a href="#live" aria-current="page"><svg aria-hidden="true"><use href="#i-live"/></svg>Live</a>
 <a href="#grid"><svg aria-hidden="true"><use href="#i-grid"/></svg>Grid</a>
 <a href="#playback"><svg aria-hidden="true"><use href="#i-play"/></svg>Playback</a>
 <a href="#events"><svg aria-hidden="true"><use href="#i-events"/></svg>Events</a>
 <span class="spacer"></span>
+<button id="themeBtn">
+  <svg class="toLight" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+  <svg class="toDark" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a8 8 0 0 0 10 10Z"/></svg>
+  <span class="toLight">Light</span><span class="toDark">Dark</span>
+</button>
 <button id="settingsBtn"><svg aria-hidden="true"><use href="#i-settings"/></svg>Settings</button>
 </nav>
 <header class="top">
@@ -584,12 +854,16 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
 <main class="stage">
 <div class="panel" id="viewer" data-tone="">
 <div class="video" id="video">
-<video id="img" muted playsinline autoplay aria-label="Live video"></video>
+<video id="img" muted playsinline autoplay aria-label="Live video"></video><canvas id="lensView" aria-hidden="true"></canvas>
 <div class="msg" id="msg">
-<svg class="eye" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="3"/><path class="sweep" d="M24 4a20 20 0 0 1 20 20"/></svg>
+<svg class="eye" viewBox="0 0 64 64" aria-hidden="true">
+  <circle cx="32" cy="32" r="9" fill="currentColor"/>
+  <circle cx="35" cy="29" r="3" fill="var(--panel)" stroke="none"/>
+  <g class="sweep"><path d="M51 33a19 19 0 1 1-16-19.76"/><circle cx="47" cy="17" r="5" fill="currentColor" stroke="none"/></g>
+</svg>
 <strong id="headline">Connecting to camera</strong><p id="detail">Waiting for the video stream…</p>
 <div class="again"><button class="btn" id="reconnect">Reconnect</button><button class="btn ghost" id="setup">Connection settings</button></div>
-</div><button id="zoomReset" title="Back to the full picture" hidden><span id="zoomLevel"></span><svg aria-hidden="true"><use href="#i-close"/></svg></button><button id="pipBack"><svg aria-hidden="true"><use href="#i-full"/></svg>Full app</button><span id="monitor" hidden></span><span id="sirenLeft" hidden><svg aria-hidden="true"><use href="#i-alarm"/></svg><b></b></span><span class="rec">Recording</span></div>
+</div><button id="zoomReset" title="Back to the full picture" hidden><span id="zoomLevel"></span><svg aria-hidden="true"><use href="#i-close"/></svg></button><div class="seg" id="lensPick" role="group" aria-label="Lens"><button data-lens="both" title="Both lenses side by side">Both</button><button data-lens="1" title="First lens only">1</button><button data-lens="2" title="Second lens only">2</button></div><button id="pipBack"><svg aria-hidden="true"><use href="#i-full"/></svg>Full app</button><span id="monitor" hidden></span><span id="sirenLeft" hidden><svg aria-hidden="true"><use href="#i-alarm"/></svg><b></b></span><span class="rec">Recording</span></div>
 <div class="toolbar" role="group" aria-label="Live video controls">
 <button id="snapBtn"><svg aria-hidden="true"><use href="#i-snap"/></svg>Snapshot</button>
 <button id="recBtn"><span class="record"></span><span id="recText">Record</span></button>
@@ -641,7 +915,8 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
 <button disabled id="stopBtn" class="center" aria-label="Stop movement" title="Stop movement"><svg aria-hidden="true"><use href="#i-stop"/></svg></button></div>
 <div class="zoom"><button data-zoom="-1"><svg aria-hidden="true"><use href="#i-minus"/></svg>Zoom out</button><button data-zoom="1"><svg aria-hidden="true"><use href="#i-plus"/></svg>Zoom in</button></div>
 <div class="speed"><label for="speed">Speed</label><input type="range" id="speed" min="0.1" max="1" step="0.1" value="0.5"><span id="speedVal">50%</span></div>
-<p class="note hint">Hold a direction or use the arrow keys. Scroll on the picture to zoom.</p></div>
+<div class="stepSize"><span id="stepLabel">Step</span><div class="seg" id="stepSize" role="group" aria-labelledby="stepLabel"><button value="1" title="Smallest move">Small</button><button value="3" title="Three small moves">Medium</button><button value="6" title="Six small moves">Large</button><button value="0" title="Move for as long as you hold">Hold</button></div></div>
+<p class="note hint">Tap to move one step, or keep holding to repeat it. Arrow keys work too. Scroll on the picture to zoom.</p></div>
 <div id="sideMore">
 <div class="tabs" id="sideTabs" role="tablist" aria-label="More controls">
 <button role="tab" id="tabCamera" aria-controls="cameraPane" aria-selected="true">Camera</button>
@@ -665,26 +940,48 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
 </div>
 </aside>
 <main class="page" id="gridPage" aria-labelledby="gridTitle" hidden>
-<div class="row"><h2 id="gridTitle">All cameras</h2><span class="spacer"></span><select id="gridLayout" aria-label="Grid columns"><option value="auto">Auto</option><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select><button id="gridAdd">Add camera</button></div>
-<div id="gridTiles"></div><p class="note" id="gridNote" role="status"></p>
+<div class="gridBar"><h2 id="gridTitle">All cameras</h2><span class="pill" id="gridCount" hidden><span class="dot"></span><span></span></span><span id="gridHint" hidden></span><span class="spacer"></span>
+<div id="gridHiddenWrap" hidden><button id="gridHidden" class="plain" aria-haspopup="true" aria-expanded="false"><svg aria-hidden="true"><use href="#i-hide"/></svg><span id="gridHiddenCount"></span></button><div id="gridHiddenMenu" hidden></div></div>
+<div class="seg icons" id="gridLayout" role="group" aria-label="Arrange cameras"><button value="auto" title="Fill the window" aria-label="Fill the window"><svg aria-hidden="true"><use href="#i-fill"/></svg></button><button value="1" title="1 column" aria-label="1 column"><svg aria-hidden="true"><use href="#i-col1"/></svg></button><button value="2" title="2 columns" aria-label="2 columns"><svg aria-hidden="true"><use href="#i-col2"/></svg></button><button value="3" title="3 columns" aria-label="3 columns"><svg aria-hidden="true"><use href="#i-col3"/></svg></button><button value="4" title="4 columns" aria-label="4 columns"><svg aria-hidden="true"><use href="#i-col4"/></svg></button></div>
+<button id="gridReset" class="plain" hidden>Start over</button>
+<button id="gridArrange" aria-pressed="false" aria-label="Arrange cameras" hidden><svg aria-hidden="true"><use href="#i-pan"/></svg><span>Arrange</span></button>
+<button id="gridFull" aria-label="Full screen"><svg aria-hidden="true"><use href="#i-full"/></svg><span>Full screen</span></button>
+<button id="gridAdd" aria-label="Add camera"><svg aria-hidden="true"><use href="#i-add"/></svg><span>Add camera</span></button></div>
+<div id="gridTiles"></div>
+<div class="nothing" id="gridEmpty" hidden><svg aria-hidden="true"><use href="#i-live"/></svg><strong id="gridEmptyTitle"></strong><p id="gridEmptyText"></p><button class="btn" id="gridEmptyDo"></button></div>
+<p class="note" id="gridNote" role="status"></p>
+<p class="unseen" id="gridSay" role="status"></p>
 </main>
 <main class="page" id="playbackPage" aria-labelledby="playbackTitle" hidden>
-<section class="panel playerPanel" id="playerBox" data-state="empty">
-<div class="screen"><video id="player" playsinline preload="auto"></video><p class="note">Choose a recording to play it here.</p></div>
-<div class="playerBar">
-<input aria-label="Seek" type="range" id="seek" min="0" value="0" disabled>
-<div class="row"><button id="pause">Play</button><span id="elapsed" role="status"></span><b id="playerTitle"></b><span class="spacer"></span>
-<select id="rate" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-<button id="keepClip" hidden>Save to this device</button>
-<a class="quiet" id="downloadClip" download>Download</a></div>
+<section class="panel playerPanel" id="playerBox" data-state="empty" aria-label="Player">
+<div class="screen"><video id="player" playsinline preload="auto"></video>
+<button id="bigPlay" aria-label="Play" tabindex="-1"><svg aria-hidden="true"><use href="#i-start"/></svg></button>
+<div class="nothing" id="playerNote" role="status"><svg aria-hidden="true"><use href="#i-play"/></svg><strong id="noteTitle"></strong><p id="noteText"></p><button class="btn" id="noteDo" hidden></button></div>
 </div>
+<div class="playerBar">
+<div class="seekRow"><span id="elapsed">0:00</span><input aria-label="Seek" type="range" id="seek" min="0" value="0" disabled><span id="total">0:00</span></div>
+<div class="playerKeys">
+<div class="nowPlaying"><b id="playerTitle"></b><small id="playerMeta"></small></div>
+<div class="transport"><button id="older" title="Older recording (P)" aria-label="Older recording"><svg aria-hidden="true"><use href="#i-older"/></svg></button><button id="pause" title="Play (Space)" aria-label="Play"><svg aria-hidden="true"><use href="#i-start"/></svg></button><button id="newer" title="Newer recording (N)" aria-label="Newer recording"><svg aria-hidden="true"><use href="#i-newer"/></svg></button></div>
+<div class="playerTools"><button id="mute" title="Sound (M)" aria-label="Sound" aria-pressed="true"><svg aria-hidden="true"><use href="#i-sound"/></svg></button>
+<select id="rate" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="4">4×</option></select>
+<button id="keepClip" title="Save to this device" aria-label="Save to this device" hidden><svg aria-hidden="true"><use href="#i-device"/></svg><span></span></button>
+<a class="quiet" id="downloadClip" title="Download" download><svg aria-hidden="true"><use href="#i-download"/></svg><span id="downloadText">Download</span></a>
+<button id="playerFull" title="Full screen (F)" aria-label="Full screen"><svg aria-hidden="true"><use href="#i-full"/></svg></button></div>
+</div></div>
 </section>
-<section class="panel library">
-<div class="libraryHead"><h2 id="playbackTitle">Playback</h2>
-<div class="seg" id="clipSource" role="group" aria-label="Recordings from"><button value="device">This device</button><button value="cloud">V380 cloud</button></div>
-<div class="seg" id="clipFilter" role="group" aria-label="Show"><button value="all">All</button><button value="rec">Recorded</button><button value="motion">Motion</button></div>
-<div class="row" id="deviceDays"><input type="date" id="clipDay" aria-label="Day"><button id="clearDay" hidden>Any day</button></div>
-<div id="cloudPick" hidden><select id="cloudCamera" aria-label="V380 camera"></select><div class="row"><select id="cloudDay" aria-label="Day"></select><select id="cloudHour" aria-label="Time"></select><button id="cloudAgain">Refresh</button></div></div></div>
+<section class="panel timelinePanel" id="timelineBox" aria-label="Recordings by time of day">
+<div class="lineBar"><button id="dayBack" class="plain" title="Earlier day" aria-label="Earlier day"><svg aria-hidden="true"><use href="#i-left"/></svg></button><b id="lineDay"></b><button id="dayOn" class="plain" title="Later day" aria-label="Later day"><svg aria-hidden="true"><use href="#i-right"/></svg></button><small id="lineCount"></small><span class="spacer"></span>
+<div class="seg" id="lineZoom" role="group" aria-label="Zoom the day"><button value="1" title="Show the whole day">24 h</button><button value="4" title="Show 6 hours">6 h</button><button value="24" title="Show 1 hour">1 h</button></div></div>
+<div id="dayLine"></div>
+</section>
+<section class="panel library" aria-labelledby="playbackTitle">
+<div class="libraryHead"><div class="libraryTitle"><h2 id="playbackTitle">Playback</h2><small id="clipCount"></small></div>
+<div class="seg" id="clipSource" role="group" aria-label="Recordings from"><button value="device">This device</button><button value="sd">SD card</button><button value="cloud">V380 cloud</button></div>
+<div class="pickRow" id="clipFilter" role="group" aria-label="Show"><button class="chip" value="all">All</button><button class="chip" value="motion"><i class="kind motion"></i>Motion</button><button class="chip" value="rec"><i class="kind"></i>Recorded</button></div>
+<div class="picks" id="cloudPick" hidden><div class="pickRow"><select id="cloudCamera" aria-label="V380 camera"></select><button id="cloudAgain" title="Refresh" aria-label="Refresh"><svg aria-hidden="true"><use href="#i-again"/></svg></button></div><div class="pickRow"><select id="cloudHour" aria-label="Time"></select></div></div>
+<div class="picks" id="sdPick" hidden><div class="pickRow"><select id="sdCamera" aria-label="Camera"></select><button id="sdAgain" title="Refresh" aria-label="Refresh"><svg aria-hidden="true"><use href="#i-again"/></svg></button></div><div class="pickRow"><select id="sdBack" aria-label="How far back"><option value="1">Last day</option><option value="3" selected>Last 3 days</option><option value="7">Last week</option><option value="30">Last 30 days</option></select><select id="sdHour" aria-label="Time"></select></div></div>
+<div id="clipDays" role="group" aria-label="Day" hidden><button class="dayChip" id="allDays" value="">All<small>days</small></button><div id="dayStrip"></div></div></div>
 <div id="clipList"></div>
 </section>
 </main>
@@ -749,6 +1046,19 @@ body:not([data-page=live]) :is(.stage,.side){display:none}
 
 <script>
 const $ = (s) => document.querySelector(s);
+$('link[rel="icon"]').href = "data:image/svg+xml," + encodeURIComponent($(".logo").outerHTML);
+const themeBtn = $("#themeBtn");
+function describeTheme() {
+  themeBtn.title = document.documentElement.dataset.theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  themeBtn.setAttribute("aria-label",themeBtn.title);
+}
+describeTheme();
+themeBtn.onclick = () => {
+  const mode = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  setTheme(mode);
+  describeTheme();
+  try { localStorage.setItem("cam-theme",mode); } catch {}
+};
 const api = async (path, body) => {
   const r = await fetch(path, body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -758,7 +1068,7 @@ const api = async (path, body) => {
 };
 let toastT;
 function toast(text) {
-  const t = $("#toast"); ($("dialog[open]") || document.body).append(t); t.textContent = text; t.classList.add("show");
+  const t = $("#toast"); ($("dialog[open]") || document.fullscreenElement?.closest(".full") || document.body).append(t); t.textContent = text; t.classList.add("show");
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3000);
 }
 
@@ -776,7 +1086,7 @@ function updateVideo() {
 updateVideo();
 function tick(){
   const now = new Date();
-  $("#clock").textContent = now.toLocaleTimeString("en-GB");
+  $("#clock").textContent = now.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true});
   $("#date span").textContent = now.toLocaleDateString("en-US", {weekday:"short",month:"short",day:"numeric",year:"numeric"});
 }
 for (const range of document.querySelectorAll('input[type="range"]')) {
@@ -871,7 +1181,7 @@ async function refresh() {
     $("#ptzNote").title = c.error || "";
   } catch {
     live = false;
-    showStatus("Offline","bad","Viewer disconnected","Close CamViewer and open it again.");
+    showStatus("Offline","bad","Viewer disconnected","Close v380 Viewer and open it again.");
     updateFps(null);
     controls(false,"Camera controls unavailable");
   } finally { updateVideo(); checking = false; }
@@ -881,7 +1191,35 @@ refresh(); setInterval(refresh, 3000);
 // ---------- PTZ ----------
 const speed = () => parseFloat($("#speed").value);
 $("#speed").oninput = () => { $("#speedVal").textContent = Math.round(speed() * 100) + "%"; };
-let moving = null;
+// How far one press goes, in commands to the camera. 0 moves for as long as the button is held.
+const STEP_KEY = "cam-ptz-step", STEP_AGAIN = 800; // the pause lets the picture catch up before the next step
+const stepButtons = [...document.querySelectorAll("#stepSize button")];
+let stepSize = 1;
+try { const kept = localStorage.getItem(STEP_KEY); if (stepButtons.some(b => b.value===kept)) stepSize = +kept; } catch {}
+function drawStep() { for (const b of stepButtons) b.setAttribute("aria-pressed",+b.value===stepSize); }
+for (const b of stepButtons) b.onclick = () => {
+  stepSize = +b.value;
+  try { localStorage.setItem(STEP_KEY,b.value); } catch {}
+  drawStep();
+};
+drawStep();
+let moving = null, repeating = null;
+function press(x, y, el) {
+  if (!ptzReady) return;
+  if (!stepSize) return move(x,y,0,el);
+  clearInterval(repeating);
+  moving = el; el.classList.add("held");
+  let busy = false;
+  const step = async () => {
+    if (busy || !ptzReady) return;
+    busy = true;
+    try { await api("/api/ptz/step",{x:x*speed(),y:y*speed(),count:stepSize}); }
+    catch (e) { toast(e.message); }
+    finally { busy = false; }
+  };
+  step();
+  repeating = setInterval(step,STEP_AGAIN);
+}
 async function move(x, y, zoom, el) {
   if (!ptzReady) return;
   moving = el; el && el.classList.add("held");
@@ -890,8 +1228,10 @@ async function move(x, y, zoom, el) {
 }
 async function stop() {
   if (moving) moving.classList.remove("held");
-  const was = moving; moving = null;
-  if (!ptzReady || was === null) return;
+  const was = moving, stepped = repeating!==null; moving = null;
+  clearInterval(repeating); repeating = null;
+  // A step ends by itself; only the stop button cuts it short.
+  if (!ptzReady || was === null || stepped) return;
   try { await api("/api/ptz/stop", {}); } catch (e) { toast(e.message); }
 }
 function holdable(el, start) {
@@ -899,7 +1239,7 @@ function holdable(el, start) {
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => el.addEventListener(ev, () => { if (moving === el) stop(); }));
 }
 document.querySelectorAll("#pad [data-x]").forEach(b =>
-  holdable(b, () => move(+b.dataset.x, +b.dataset.y, 0, b)));
+  holdable(b, () => press(+b.dataset.x, +b.dataset.y, b)));
 $("#stopBtn").onclick = () => { moving = moving || $("#stopBtn"); stop(); };
 
 const keys = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
@@ -907,7 +1247,7 @@ let keyDown = null;
 document.addEventListener("keydown", (e) => {
   if (!ptzReady || document.body.dataset.page!=="live" || $("dialog[open]") || /INPUT|SELECT/.test(e.target.tagName) || !keys[e.key]) return;
   if (keyDown) { e.preventDefault(); return; }
-  e.preventDefault(); keyDown = e.key; const [x,y] = keys[e.key]; move(x,y,0,$(`#pad [data-x="${x}"][data-y="${y}"]`));
+  e.preventDefault(); keyDown = e.key; const [x,y] = keys[e.key]; press(x,y,$(`#pad [data-x="${x}"][data-y="${y}"]`));
 });
 document.addEventListener("keyup", (e) => { if (e.key === keyDown) { keyDown = null; stop(); } });
 
@@ -933,7 +1273,7 @@ async function loadPresets() {
   } catch (e) { box.innerHTML = '<p class="note">Saved positions not available on this camera.</p>'; }
 }
 $("#savePreset").onclick = async () => {
-  const name = $("#presetName").value.trim() || "Position " + new Date().toLocaleTimeString();
+  const name = $("#presetName").value.trim() || "Position " + new Date().toLocaleTimeString("en-US");
   try { await api("/api/presets/save", { name }); $("#presetName").value = ""; toast("Saved " + name); loadPresets(); }
   catch (e) { toast(e.message); }
 };
@@ -1013,7 +1353,7 @@ if (window.ipc) {
 // Only the Windows and Mac apps have this bridge.
 if (window.ipc) {
   $("#openChrome").hidden = false;
-  $("#openChrome").onclick = () => { window.ipc.postMessage("chrome"); toast("Opening in Chrome. Keep CamViewer open while you use it."); };
+  $("#openChrome").onclick = () => { window.ipc.postMessage("chrome"); toast("Opening in Chrome. Keep v380 Viewer open while you use it."); };
 }
 
 // ---------- settings ----------
@@ -1080,12 +1420,18 @@ $("#autoBtn").onclick = async () => {
   } catch (e) { toast("Camera didn't answer: " + e.message); }
 };
 </script>
+<script src="/lens.js"></script>
 <script src="/live.js"></script>
 <script src="/viewer.js"></script>
+<script src="/full.js"></script>
+<script src="/timeline.js"></script>
+<script src="/sdplay.js"></script>
 <script src="/pages.js"></script>
 <script src="/camera.js"></script>
 <script src="/intercom.js"></script>
 <script src="/link.js"></script>
+<script src="/arrange.js"></script>
+<script src="/focus.js"></script>
 <script src="/grid.js"></script>
 </body>
 </html>

@@ -98,6 +98,7 @@ function zoomTo(next,x,y) {
   render();
 }
 $("#zoomReset").onclick = () => zoomTo(1);
+document.addEventListener("lens",() => { previous = null; zoomTo(1); });
 let zoomFrame;
 function endZoom() {
   cancelAnimationFrame(zoomFrame);
@@ -181,8 +182,10 @@ function render() {
   video.classList.toggle("following",following);
   $("#zoomReset").hidden = zoom===1 || !live;
   $("#zoomLevel").textContent = zoom.toFixed(1)+"×";
-  img.style.filter = filter;
-  img.style.transform = 'translate('+left+'px,'+top+'px) scale('+x*scale+','+y*scale+')';
+  for (const node of [img,$("#lensView")]) {
+    node.style.filter = filter;
+    node.style.transform = 'translate('+left+'px,'+top+'px) scale('+x*scale+','+y*scale+')';
+  }
   if ($("#preview")) {
     $("#preview").style.filter = filter;
     $("#preview").style.transform = 'scale('+x+','+y+')';
@@ -205,9 +208,10 @@ function adjust() {
     const canvas = document.createElement("canvas");
     canvas.id = "preview";
     canvas.width = 480;
-    canvas.height = Math.round(480*img.videoHeight/img.videoWidth) || 270;
+    const {width,height} = shownPicture();
+    canvas.height = Math.round(480*height/width) || 270;
     body.prepend(canvas);
-    const draw = () => canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+    const draw = () => canvas.getContext("2d").drawImage(shownPicture().node,0,0,canvas.width,canvas.height);
     draw();
     const timer = setInterval(draw,250);
     cleanup = () => clearInterval(timer);
@@ -282,7 +286,7 @@ setInterval(() => {
     if (lastMotion || !$("#monitor").hidden) { lastMotion = 0; render(); }
     return;
   }
-  ctx.drawImage(img,0,0,160,90);
+  ctx.drawImage(shownPicture().node,0,0,160,90);
   const pixels = ctx.getImageData(0,0,160,90).data;
   let count = 0, sx = 0, sy = 0;
   if (previous) {
@@ -299,7 +303,7 @@ setInterval(() => {
     lastMotion = now;
     target = [sx/count/1.6,sy/count/.9];
     if (now-lastEvent > 5000) {
-      history.unshift({image:sample.toDataURL("image/jpeg"),area:area.toFixed(1),time:new Date().toLocaleTimeString()});
+      history.unshift({image:sample.toDataURL("image/jpeg"),area:area.toFixed(1),time:new Date().toLocaleTimeString("en-US")});
       if (history.length>30) history.pop();
       lastEvent = now;
     }
@@ -316,7 +320,7 @@ function keepCover() {
   try {
     const c = document.createElement("canvas");
     c.width = 192; c.height = 108;
-    c.getContext("2d").drawImage(img,0,0,192,108);
+    c.getContext("2d").drawImage(shownPicture().node,0,0,192,108);
     localStorage.setItem(coverKey(current.id),c.toDataURL("image/jpeg",.7));
   } catch {}
 }
@@ -361,7 +365,7 @@ async function cameras() {
         };
         if (camera.active) tool("settings","Edit",() => { dialog.close(); $("#setup").click(); });
         const remove = tool("trash","Remove",async () => {
-          if (!confirm('Remove "'+camera.name+'" from CamViewer? Its address and password are deleted. Its recordings stay on this device.')) return;
+          if (!confirm('Remove "'+camera.name+'" from v380 Viewer? Its address and password are deleted. Its recordings stay on this device.')) return;
           remove.disabled = true;
           try { await api("/api/cameras/remove",{id:camera.id}); }
           catch(e) { remove.disabled = false; return toast(e.message); }
